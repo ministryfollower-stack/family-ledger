@@ -947,6 +947,7 @@ function gsRows(k){
 function gsHash(rows){let h=0;const s=JSON.stringify(rows);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h+':'+s.length}
 function gsStat(msg,bad){const el=$('gss');el.hidden=!msg;el.innerHTML=msg;el.style.color=bad?'var(--out)':''}
 async function gsFlush(){
+  if(GAS.url)return gasFlush();
   if(gsBusy||gsOff){if(!gsOff)gsT=setTimeout(gsFlush,2000);return}
   const ks=[...gsDirty];gsDirty.clear();if(!ks.length)return;gsBusy=true;
   try{const m=await claude.use('mcp');if(!m){gsOff=true;gsStat('');return}
@@ -1294,13 +1295,28 @@ $('mglist').onclick=ev=>{const b=ev.target.closest('button[data-act]');if(!b)ret
   else if(act==='rmall')doRemove(ty,key,'all')
   else if(act==='addsub')addSub(key,b.parentNode.querySelector('input'))};
 
+// ---------- Google 試算表備份（GitHub 版：經由試算表裡的 Apps Script）----------
+let GAS={url:'',token:''};
+const GAS_TAB={L:'記帳本(GitHub)-收支',I:'記帳本(GitHub)-投資交易',A:'記帳本(GitHub)-帳戶與持股'};
+async function gasFlush(){if(gsBusy){gsT=setTimeout(gsFlush,2000);return}
+  const ks=[...gsDirty];gsDirty.clear();if(!ks.length)return;gsBusy=true;
+  try{const tabs={},hs={};
+    for(const k of ks){const rows=gsRows(k);if(k==='A')rows.splice(-1,1);const hv=gsHash(rows);let old=null;try{old=localStorage.getItem('gash-'+k)}catch(e){}
+      if(old===hv)continue;if(k==='A')rows.push(['更新時間',new Date().toLocaleString('zh-TW')]);tabs[GAS_TAB[k]]=rows.map(r=>r.map(v=>v==null?'':v));hs[k]=hv}
+    if(Object.keys(tabs).length){gsStat('正在備份到 Google 試算表…');
+      const r=await fetch(GAS.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:GAS.token,tabs})});
+      const j=await r.json();if(!j.ok)throw new Error(j.error||'failed');
+      for(const k in hs){try{localStorage.setItem('gash-'+k,hs[k])}catch(e){}}}
+    const t=new Date();gsStat(`<a href="${GS_URL}" target="_blank" rel="noopener" style="color:inherit">已備份到 Google 試算表</a> · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`)}
+  catch(err){for(const k of ks)gsDirty.add(k);gsStat('Google 試算表備份失敗，稍後重試',true);clearTimeout(gsT);gsT=setTimeout(gsFlush,60000)}
+  finally{gsBusy=false}}
 // ---------- login (data.enc is AES-GCM; key = PBKDF2(帳號+密碼)) ----------
 const GK='ledger-gate',GU='ledger-user';
 const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function gateKey(u,p,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+'\n'+p),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function gateOpen(key,E){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct));return JSON.parse(new TextDecoder().decode(pt))}
-function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';$('gate').remove();return D.hist}
+function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';if(D.gas&&D.gas.url){GAS=D.gas;setTimeout(gsKick,3000)}$('gate').remove();return D.hist}
 async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cache'})).json();
   try{const k=localStorage.getItem(GK);if(k){const key=await crypto.subtle.importKey('raw',b64d(k),'AES-GCM',false,['decrypt']);return gateUse(await gateOpen(key,E))}}catch(e){try{localStorage.removeItem(GK)}catch(_){}}
   $('geye').onclick=()=>{const p=$('gp'),on=p.type==='password';p.type=on?'text':'password';$('geye').setAttribute('aria-pressed',on);$('geye').setAttribute('aria-label',on?'隱藏密碼':'顯示密碼')};
@@ -1312,7 +1328,7 @@ async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cac
       if($('grm').checked){try{localStorage.setItem(GK,b64e(await crypto.subtle.exportKey('raw',key)))}catch(e){}}
       res(gateUse(D))}
     catch(e){$('gerr').textContent='帳號或密碼不對';$('gp').value='';$('gp').focus();b.disabled=false;b.textContent='登入'}}})}
-$('logout').onclick=()=>{try{localStorage.removeItem(GK);localStorage.removeItem('ledger-v1')}catch(e){}location.reload()};
+$('logout').onclick=()=>{try{localStorage.removeItem(GK)}catch(e){}location.reload()};
 $('fd').value=today;setType(0);
 (async()=>{
   try{const j=await unlockData();
@@ -1333,7 +1349,7 @@ $('fd').value=today;setType(0);
       if(!snap.metadata.fromCache){if(!recRan)setTimeout(runRec,0);if(!S.inv.histImported)setTimeout(importHistory,0);setTimeout(gsKick,1500);if(!qStarted)setTimeout(startQuotes,0);clearTimeout(timer);sync('已同步到雲端 · 手機和電腦開同一頁都看得到')}
       rebuild();
     },err=>{clearTimeout(timer);mode='local';if(!recRan)runRec();sync('雲端同步中斷，新紀錄先存在這個瀏覽器',true)});
-  }catch(e){if(!recRan)runRec()}
+  }catch(e){if(!recRan)runRec();if(!S.inv.histImported)importHistory()}
 })();
 }
 </script>

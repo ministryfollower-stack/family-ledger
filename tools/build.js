@@ -2,7 +2,7 @@
 // usage: LEDGER_USER=.. LEDGER_PASS=.. node build.js <src-dir> <out-dir>
 const fs = require('fs'), path = require('path'), { webcrypto: C } = require('crypto');
 const [src, out] = process.argv.slice(2);
-const USER = process.env.LEDGER_USER, PASS = process.env.LEDGER_PASS;
+const USER = process.env.LEDGER_USER, PASS = process.env.LEDGER_PASS, GAS = { url: process.env.LEDGER_GAS_URL || '', token: process.env.LEDGER_GAS_TOKEN || '' };
 if (!USER || !PASS) throw new Error('LEDGER_USER / LEDGER_PASS required');
 let s = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 const hist = JSON.parse(fs.readFileSync(path.join(src, 'history.json'), 'utf8'));
@@ -51,7 +51,7 @@ const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),b64e=u=>btoa(String.fr
 async function gateKey(u,p,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+'\\n'+p),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function gateOpen(key,E){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct));return JSON.parse(new TextDecoder().decode(pt))}
-function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';$('gate').remove();return D.hist}
+function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';if(D.gas&&D.gas.url){GAS=D.gas;setTimeout(gsKick,3000)}$('gate').remove();return D.hist}
 async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cache'})).json();
   try{const k=localStorage.getItem(GK);if(k){const key=await crypto.subtle.importKey('raw',b64d(k),'AES-GCM',false,['decrypt']);return gateUse(await gateOpen(key,E))}}catch(e){try{localStorage.removeItem(GK)}catch(_){}}
   $('geye').onclick=()=>{const p=$('gp'),on=p.type==='password';p.type=on?'text':'password';$('geye').setAttribute('aria-pressed',on);$('geye').setAttribute('aria-label',on?'隱藏密碼':'顯示密碼')};
@@ -63,15 +63,33 @@ async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cac
       if($('grm').checked){try{localStorage.setItem(GK,b64e(await crypto.subtle.exportKey('raw',key)))}catch(e){}}
       res(gateUse(D))}
     catch(e){$('gerr').textContent='帳號或密碼不對';$('gp').value='';$('gp').focus();b.disabled=false;b.textContent='登入'}}})}
-$('logout').onclick=()=>{try{localStorage.removeItem(GK);localStorage.removeItem('ledger-v1')}catch(e){}location.reload()};
+$('logout').onclick=()=>{try{localStorage.removeItem(GK)}catch(e){}location.reload()};
 `;
-cut(/\$\('fd'\)\.value=today;setType\(0\);\n\(async\(\)=>\{/, m => gateJs + m);
+cut(/\}catch\(e\)\{if\(!recRan\)runRec\(\)\}/, '}catch(e){if(!recRan)runRec();if(!S.inv.histImported)importHistory()}');
+cut(/async function gsFlush\(\)\{\n/, 'async function gsFlush(){\n  if(GAS.url)return gasFlush();\n');
+const gasJs = `// ---------- Google 試算表備份（GitHub 版：經由試算表裡的 Apps Script）----------
+let GAS={url:'',token:''};
+const GAS_TAB={L:'記帳本(GitHub)-收支',I:'記帳本(GitHub)-投資交易',A:'記帳本(GitHub)-帳戶與持股'};
+async function gasFlush(){if(gsBusy){gsT=setTimeout(gsFlush,2000);return}
+  const ks=[...gsDirty];gsDirty.clear();if(!ks.length)return;gsBusy=true;
+  try{const tabs={},hs={};
+    for(const k of ks){const rows=gsRows(k);if(k==='A')rows.splice(-1,1);const hv=gsHash(rows);let old=null;try{old=localStorage.getItem('gash-'+k)}catch(e){}
+      if(old===hv)continue;if(k==='A')rows.push(['更新時間',new Date().toLocaleString('zh-TW')]);tabs[GAS_TAB[k]]=rows.map(r=>r.map(v=>v==null?'':v));hs[k]=hv}
+    if(Object.keys(tabs).length){gsStat('正在備份到 Google 試算表…');
+      const r=await fetch(GAS.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:GAS.token,tabs})});
+      const j=await r.json();if(!j.ok)throw new Error(j.error||'failed');
+      for(const k in hs){try{localStorage.setItem('gash-'+k,hs[k])}catch(e){}}}
+    const t=new Date();gsStat(\`<a href="\${GS_URL}" target="_blank" rel="noopener" style="color:inherit">已備份到 Google 試算表</a> · \${String(t.getHours()).padStart(2,'0')}:\${String(t.getMinutes()).padStart(2,'0')}\`)}
+  catch(err){for(const k of ks)gsDirty.add(k);gsStat('Google 試算表備份失敗，稍後重試',true);clearTimeout(gsT);gsT=setTimeout(gsFlush,60000)}
+  finally{gsBusy=false}}
+`;
+cut(/\$\('fd'\)\.value=today;setType\(0\);\n\(async\(\)=>\{/, m => gasJs + gateJs + m);
 
 (async () => {
   const salt = C.getRandomValues(new Uint8Array(16)), iv = C.getRandomValues(new Uint8Array(12)), iter = 600000;
   const base = await C.subtle.importKey('raw', new TextEncoder().encode(USER.trim().toLowerCase() + '\n' + PASS), 'PBKDF2', false, ['deriveKey']);
   const key = await C.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-  const pt = new TextEncoder().encode(JSON.stringify({ hist, HIST: HISTv, IMP: IMPv, gs }));
+  const pt = new TextEncoder().encode(JSON.stringify({ hist, HIST: HISTv, IMP: IMPv, gs, gas: GAS }));
   const ct = await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
   const b = u => Buffer.from(u).toString('base64');
   fs.mkdirSync(out, { recursive: true });
