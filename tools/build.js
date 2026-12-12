@@ -51,7 +51,7 @@ const b64d=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0)),b64e=u=>btoa(String.fr
 async function gateKey(u,p,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(u.trim().toLowerCase()+'\\n'+p),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['decrypt'])}
 async function gateOpen(key,E){const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(E.iv)},key,b64d(E.ct));return JSON.parse(new TextDecoder().decode(pt))}
-function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';if(D.gas&&D.gas.url){GAS=D.gas;setTimeout(gsKick,3000)}$('gate').remove();return D.hist}
+function gateUse(D){HIST=D.HIST||[];IMP=D.IMP||[];GS_ID=D.gs||'';GS_URL=GS_ID?'https://docs.google.com/spreadsheets/d/'+GS_ID+'/edit':'';if(D.gas&&D.gas.url){GAS=D.gas;SEED=D.seed||null;setTimeout(gsKick,5000)}$('gate').remove();return D.hist}
 async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cache'})).json();
   try{const k=localStorage.getItem(GK);if(k){const key=await crypto.subtle.importKey('raw',b64d(k),'AES-GCM',false,['decrypt']);return gateUse(await gateOpen(key,E))}}catch(e){try{localStorage.removeItem(GK)}catch(_){}}
   $('geye').onclick=()=>{const p=$('gp'),on=p.type==='password';p.type=on?'text':'password';$('geye').setAttribute('aria-pressed',on);$('geye').setAttribute('aria-label',on?'隱藏密碼':'顯示密碼')};
@@ -65,8 +65,31 @@ async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cac
     catch(e){$('gerr').textContent='帳號或密碼不對';$('gp').value='';$('gp').focus();b.disabled=false;b.textContent='登入'}}})}
 $('logout').onclick=()=>{try{localStorage.removeItem(GK)}catch(e){}location.reload()};
 `;
-cut(/\}catch\(e\)\{if\(!recRan\)runRec\(\)\}/, '}catch(e){if(!recRan)runRec();if(!S.inv.histImported)importHistory()}');
+cut(/\}catch\(e\)\{if\(!recRan\)runRec\(\)\}/, '}catch(e){if(GAS.url)await syPull(true);if(!recRan)runRec();if(!S.inv.histImported)importHistory()}');
+cut(/  else saveLocal\(\);\n/, '  else{saveLocal();if(typeof syQueue===\'function\')syQueue(keys)}\n');
 cut(/async function gsFlush\(\)\{\n/, 'async function gsFlush(){\n  if(GAS.url)return gasFlush();\n');
+const syncJs = `// ---------- 雲端同步（GitHub 版：資料存在 Google 試算表的「記帳本(GitHub)-同步」分頁）----------
+const SY={pend:new Set(),t:null,busy:false,ok:false};let SEED=null;
+const syKey=k=>k==='hist'||k==='meta'||k==='inv'?k:'add-'+k;
+const syDoc=k=>k==='hist'?{o:S.over}:k==='meta'?S.meta:k==='inv'?S.inv:{items:S.added[k]||[]};
+async function gasCall(body){const r=await fetch(GAS.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:GAS.token,...body})});const j=await r.json();if(!j.ok)throw new Error(j.error||'failed');if(body.action&&!j.v)throw new Error('old');return j}
+const SYOK='已同步到雲端（Google 試算表）· 手機和電腦開同一頁都看得到';
+function syQueue(keys){if(!SY.ok){SY.off=true;return}for(const k of keys)SY.pend.add(k);clearTimeout(SY.t);SY.t=setTimeout(syPush,800)}
+async function syPush(){if(SY.busy){clearTimeout(SY.t);SY.t=setTimeout(syPush,800);return}const ks=[...SY.pend];SY.pend.clear();if(!ks.length)return;SY.busy=true;sync('同步中…');
+  try{const docs={};for(const k of ks)docs[syKey(k)]=JSON.stringify(syDoc(k));await gasCall({action:'push',docs});if(!SY.pend.size)sync(SYOK)}
+  catch(e){for(const k of ks)SY.pend.add(k);sync('同步失敗，新紀錄先存在這台裝置，稍後自動重試',true);clearTimeout(SY.t);SY.t=setTimeout(syPush,30000)}
+  finally{SY.busy=false}}
+function syApply(D){const over={},added={};let meta=null,inv=null;
+  for(const k in D){const b=typeof D[k]==='string'?JSON.parse(D[k]):D[k];if(k==='hist')Object.assign(over,b.o||{});else if(k==='meta')meta=normMeta(b);else if(k==='inv')inv=normInv(b);else if(k.startsWith('add-'))added[k.slice(4)]=(b.items||[]).map(x=>({...x}))}
+  S.over=over;S.added=added;S.meta=meta||newMeta();S.inv=inv||normInv({});saveLocal();rebuild()}
+async function syPull(first){if(SY.busy||SY.pend.size)return;SY.busy=true;if(first)sync('正在從雲端讀取…');
+  try{const D=(await gasCall({action:'pull'})).docs||{};
+    if(Object.keys(D).length){syApply(D);SY.ok=true;sync(SYOK)}
+    else{if(SEED)syApply(SEED);SY.ok=true;SY.busy=false;syQueue(['hist','meta','inv',...Object.keys(S.added)])}}
+  catch(e){if(!SY.ok){sync(e.message==='old'?'試算表裡的 Apps Script 還是舊版，請更新後重新整理':'雲端連不上，現在記的帳只存在這台裝置',true);setTimeout(()=>{if(!SY.off&&!SY.ok)syPull(true)},30000)}}
+  finally{SY.busy=false}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GAS.url&&SY.ok)syPull(false)});
+`;
 const gasJs = `// ---------- Google 試算表備份（GitHub 版：經由試算表裡的 Apps Script）----------
 let GAS={url:'',token:''};
 const GAS_TAB={L:'記帳本(GitHub)-收支',I:'記帳本(GitHub)-投資交易',A:'記帳本(GitHub)-帳戶與持股'};
@@ -83,13 +106,13 @@ async function gasFlush(){if(gsBusy){gsT=setTimeout(gsFlush,2000);return}
   catch(err){for(const k of ks)gsDirty.add(k);gsStat('Google 試算表備份失敗，稍後重試',true);clearTimeout(gsT);gsT=setTimeout(gsFlush,60000)}
   finally{gsBusy=false}}
 `;
-cut(/\$\('fd'\)\.value=today;setType\(0\);\n\(async\(\)=>\{/, m => gasJs + gateJs + m);
+cut(/\$\('fd'\)\.value=today;setType\(0\);\n\(async\(\)=>\{/, m => syncJs + gasJs + gateJs + m);
 
 (async () => {
   const salt = C.getRandomValues(new Uint8Array(16)), iv = C.getRandomValues(new Uint8Array(12)), iter = 600000;
   const base = await C.subtle.importKey('raw', new TextEncoder().encode(USER.trim().toLowerCase() + '\n' + PASS), 'PBKDF2', false, ['deriveKey']);
   const key = await C.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-  const pt = new TextEncoder().encode(JSON.stringify({ hist, HIST: HISTv, IMP: IMPv, gs, gas: GAS }));
+  const pt = new TextEncoder().encode(JSON.stringify({ hist, HIST: HISTv, IMP: IMPv, gs, gas: GAS, seed: process.env.LEDGER_SEED ? JSON.parse(fs.readFileSync(process.env.LEDGER_SEED, 'utf8')) : null }));
   const ct = await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, pt);
   const b = u => Buffer.from(u).toString('base64');
   fs.mkdirSync(out, { recursive: true });
