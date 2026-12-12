@@ -586,7 +586,7 @@ function writeDoc(key,body){const p=(queue[key]||Promise.resolve()).then(()=>sto
 function persist(keys){
   if(mode==='db'){for(const k of keys){if(k==='hist')writeDoc('hist',{o:S.over});else if(k==='meta')writeDoc('meta',S.meta);else if(k==='inv')writeDoc('inv',S.inv);else writeDoc('add-'+k,{items:S.added[k]||[]})}}
   else{saveLocal();if(typeof syQueue==='function')syQueue(keys)}
-  for(const k of keys)gsMark(k==='inv'?'IA':k==='meta'?'LIA':'L');
+  for(const k of keys)gsMark(k==='inv'?'IA':k==='meta'?'LIA':'LA');
 }
 function sync(msg,bad){$('sync').textContent=msg;$('sync').style.color=bad?'var(--out)':''}
 function apply(entry,id){
@@ -940,7 +940,10 @@ function gsRows(k){
   if(k==='I')return[['日期','帳戶','類型','代號','名稱','股數','價格','手續費','稅','金額','轉入帳戶','轉入金額','匯率','記帳帳戶','備註'],
     ...[...S.inv.tx].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).map(t=>{const h=secOf(t.hid)||{};return[t.d,t.acct||'',(IK[t.k]||[t.k])[0],h.code||'',h.name||'',gsNum(t.q),gsNum(t.p),gsNum(t.fee),gsNum(t.tax),gsNum(t.amt),t.to||'',gsNum(t.amt2),gsNum(t.rate),t.lacct||'',t.note||'']})];
   const H=invCalc(),cash=H.__cash||{};delete H.__cash;delete H.__cashAll;
-  const rows=[['投資帳戶','幣別','持有人','代號','名稱','類型','股數','總成本','平均成本','現價']];
+  const AB=balances(today).b,NOC=new Set(['小孩儲戶']),rows=[['記帳本帳戶','類別','持有人','餘額','備註']],acs=byGroup(S.accts||[]);
+  for(const g of acs){for(const a of g.L)rows.push([a,AK[g.k],g.o,Math.round(AB[a]||0),[S.meta.open[a]?'已校正':'',S.meta.hideA.includes(a)?'不顯示':'',NOC.has(a)?'不計入合計':''].filter(Boolean).join('、')])}
+  for(const k of ['c','k']){const L=acs.filter(g=>g.k===k).flatMap(g=>g.L).filter(a=>!NOC.has(a)&&!S.meta.hideA.includes(a));rows.push([AK[k]+'合計','','',L.reduce((t,a)=>t+Math.round(AB[a]||0),0),'不含不顯示和不計入的帳戶'])}
+  rows.push([],['投資帳戶','幣別','持有人','代號','名稱','類型','股數','總成本','平均成本','現價']);
   for(const x of Object.values(H)){if(!(x.qty>0))continue;const h=x.h;rows.push([h.acct||'',h.cur||'',h.owner||'',h.code||'',h.name||'',h.type||'',x.qty,Math.round(x.cost*100)/100,Math.round(x.avg*10000)/10000,gsNum(x.price)])}
   rows.push([],['投資帳戶','幣別','現金']);for(const a of S.inv.iaccts)rows.push([a.name,a.cur,Math.round((cash[a.name]||0)*100)/100]);
   rows.push([],['美元匯率',gsNum(S.inv.fx),S.inv.fxAt||''],['更新時間',new Date().toLocaleString('zh-TW')]);return rows}
