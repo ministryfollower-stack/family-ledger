@@ -6,17 +6,17 @@
 <title>家庭記帳本</title>
 <meta name="claude:search" content="A household ledger app for recording daily spending, income and transfers between accounts. It shows monthly totals, category breakdowns with donut charts, account balances and a yearly summary table, plus an investment tab tracking holdings and rebalancing. Light sky-blue notebook style; also known as a budget tracker or expense book.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Sans+TC:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, airy household ledger — a tool first, figures large.
    IDEA: a clear-sky notebook: pale blue bands, white sheets of paper laid on top.
    PICTURE: the working entry form beside this month's ledger; trend chart below.
-   COLOUR and TYPE: white + sky blue #3d93dd, pale blue fields; soft red/green only for money out/in. Figtree 800 + Noto Sans TC.
+   COLOUR and TYPE: persimmon — orange band #ff8a4c, fruit #d13c08, leaf green for income, peach fields. Chiron GoRound TC.
    LAYOUT: blue header with white stat cards, form + ledger, blue analysis band, white stats table. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1624);--ink:light-dark(#163450,#e4f0fb);--mute:light-dark(#6a84a0,#8ea8c3);--line:light-dark(#d9e8f5,#20354d);--card:light-dark(#eef6fd,#122238);--sky:light-dark(#dcefff,#10233b);--pri:light-dark(#3d93dd,#64b2ee);--pri2:light-dark(#a8d3f5,#2d5a85);--sh:light-dark(rgb(61 147 221/.14),rgb(0 0 0/.35));--out:light-dark(#e0564e,#ff7a72);--in:light-dark(#2a9d68,#4fd193);--tr:var(--pri);--amb:#a8d3f5;--onpri:light-dark(#fff,#0c1624)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0d08);--ink:light-dark(#2b0f06,#ffeadd);--mute:light-dark(#7a5a4d,#c4a08f);--line:light-dark(#f0dcd0,#40251a);--card:light-dark(#fff1e8,#2b160d);--sky:light-dark(#ffe3d1,#3a1a0e);--band:light-dark(#ff8a4c,#5c210b);--pri:light-dark(#d13c08,#ff8a4c);--pri2:light-dark(#f7b591,#7a3a1c);--sh:light-dark(rgb(209 60 8/.12),rgb(0 0 0/.4));--out:light-dark(#b02500,#ff9d7a);--in:light-dark(#1f5a35,#7dbb7c);--tr:var(--pri);--amb:#f7b591;--onpri:light-dark(#fff,#2b0f06)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Chiron GoRound TC","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}h2{font-size:22px}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.o{color:var(--out)}.i{color:var(--in)}.t{color:var(--tr)}.mute{color:var(--mute)}
@@ -29,11 +29,11 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 </head>
 <body>
 <style>
-.gate{position:fixed;inset:0;z-index:20;background:linear-gradient(160deg,var(--sky),var(--bg) 70%);display:grid;place-items:center;padding:16px;overflow:auto}
+.gate{position:fixed;inset:0;z-index:20;background:var(--band);display:grid;place-items:center;padding:16px;overflow:auto}
 .gate form{width:min(380px,100%);background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 10px 30px var(--sh);padding:26px 22px;display:grid;gap:12px;text-align:center}
 .gate .lk{width:64px;height:64px;border-radius:50%;margin:0 auto 2px;display:grid;place-items:center;background:var(--sky)}
-.gate h1{font-size:28px;color:light-dark(#1a5a93,#e4f0fb)}
-.gate input:not([type=checkbox]){height:48px;border:2px solid var(--line);border-radius:12px;background:light-dark(#fbfdff,#0f1d30);padding:0 14px;width:100%;font-size:17px}
+.gate h1{font-size:28px;color:var(--ink)}
+.gate input:not([type=checkbox]){height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;width:100%;font-size:17px}
 .gate input:focus{border-color:var(--pri);outline:none}
 .gate .gr{display:grid;grid-template-columns:3em minmax(0,1fr);gap:10px;align-items:center;text-align:left;font-weight:700;color:var(--mute)}
 .gate .pw{position:relative;display:block}.gate .pw input{padding-right:48px}.gate #geye{position:absolute;right:2px;top:2px;width:44px;height:44px;background:none;color:var(--mute);border:0;border-radius:10px;display:grid;place-items:center}.gate #geye[aria-pressed=true]{color:var(--pri)}
@@ -54,9 +54,9 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 </form></div>
 
 <style>
-.top{background:linear-gradient(160deg,var(--sky),light-dark(#f4faff,#0e1b2e) 70%);position:relative;overflow:hidden}.top::before{content:"";position:absolute;right:-80px;top:-120px;width:340px;height:340px;border-radius:50%;background:light-dark(rgb(255 255 255/.55),rgb(100 178 238/.07));pointer-events:none}.top>.wrap{position:relative}
+.top{background:var(--band);position:relative;overflow:hidden}.top::before{content:"";position:absolute;right:-80px;top:-120px;width:340px;height:340px;border-radius:50%;background:light-dark(rgb(255 255 255/.2),rgb(255 138 76/.06));pointer-events:none}.top>.wrap{position:relative}
 .hd{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
-.hd h1{font-size:clamp(32px,4.5vw,46px);color:light-dark(#1a5a93,#e4f0fb)}
+.hd h1{font-size:clamp(32px,4.5vw,46px);color:var(--ink)}
 .mnav{display:flex;align-items:center;gap:6px}.mnav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-weight:800;color:var(--pri);box-shadow:0 2px 8px var(--sh)}
 .mnav select{height:44px;border-radius:22px;border:0;box-shadow:0 2px 8px var(--sh);background:var(--bg);padding:0 14px;font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
@@ -72,11 +72,11 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
   <div class="stats" id="stats"><div class="st"><small>載入中…</small><b>—</b></div></div>
 </div></header>
 <style>
-.tabsnav{position:sticky;top:0;z-index:5;background:light-dark(rgb(255 255 255/.92),rgb(12 22 36/.92));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.tabsnav{position:sticky;top:0;z-index:5;background:light-dark(rgb(255 255 255/.94),rgb(26 13 8/.94));backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .tabsnav .wrap{display:flex;gap:6px;padding:8px max(4vw,16px);max-width:calc(1240px + 8vw)}
 .tabsnav button{height:44px;padding:0 22px;border-radius:22px;border:0;background:transparent;font-weight:700;color:var(--mute);display:flex;align-items:center;gap:8px}
 .tabsnav button svg{width:20px;height:20px}
-.tabsnav button[aria-current=page]{background:var(--sky);color:light-dark(#1a5a93,#e4f0fb)}
+.tabsnav button[aria-current=page]{background:var(--sky);color:var(--ink)}
 @media(max-width:600px){.tabsnav{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom)}
  .tabsnav .wrap{padding:6px 8px}.tabsnav button{flex:1;flex-direction:column;gap:2px;height:56px;padding:0;font-size:12px;border-radius:14px;justify-content:center}body{padding-bottom:80px}}
 .ledw{max-width:900px}
@@ -98,9 +98,9 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 @media(min-width:881px){.form{position:sticky;top:16px}}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-radius:12px;padding:4px;gap:4px}
 .seg button{height:42px;border:0;border-radius:9px;background:transparent;font-weight:700}
-.seg button[aria-pressed=true]{color:#fff}.seg [data-t="0"][aria-pressed=true]{background:var(--out)}.seg [data-t="1"][aria-pressed=true]{background:var(--in)}.seg [data-t="2"][aria-pressed=true]{background:var(--tr);color:var(--onpri)}
+.seg button[aria-pressed=true]{color:#fff}.seg [data-t="0"][aria-pressed=true]{background:var(--out)}.seg [data-t="1"][aria-pressed=true]{background:var(--in)}.seg [data-t="2"][aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .form label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
-.form input,.form select{height:46px;border:2px solid var(--line);border-radius:12px;background:light-dark(#fbfdff,#0f1d30);padding:0 12px;width:100%;transition:border-color .15s}.form input:focus,.form select:focus{border-color:var(--pri);outline:none;background:var(--bg)}
+.form input,.form select{height:46px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;width:100%;transition:border-color .15s}.form input:focus,.form select:focus{border-color:var(--pri);outline:none;background:var(--bg)}
 .amt{font-size:30px!important;font-weight:800;height:60px!important;text-align:right}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns button{flex:1;height:48px;border-radius:12px;border:0;font-weight:800;background:var(--pri);color:var(--onpri);box-shadow:0 4px 12px var(--sh)}
@@ -114,7 +114,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 .rb{width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-weight:800;color:var(--pri)}.rlab{font-weight:800;min-width:7.5em;text-align:center}
 .rctl input,.rctl select{height:40px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:15px}
 .rsum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.rsum span{background:var(--card);border-radius:10px;padding:6px 12px;font-size:14px}.rsum b{font-variant-numeric:tabular-nums;margin-left:6px}
-.day{margin-top:14px}.day h3{font-size:14px;margin:0 0 4px;color:light-dark(#2f7cc0,#8ec8f5);display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:4px}
+.day{margin-top:14px}.day h3{font-size:14px;margin:0 0 4px;color:var(--pri);display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:4px}
 .it{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 8px;border-radius:14px;cursor:pointer;width:100%;border:0;background:none;text-align:left}
 .it:hover{background:var(--card)}
 .ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:16px;flex:none;line-height:1;box-shadow:inset 0 -2px 0 rgb(0 0 0/.12)}
@@ -222,7 +222,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 </div></section>
 
 <style>
-table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line)}th{text-align:right;font-size:13px;color:light-dark(#2f7cc0,#8ec8f5);font-weight:700}th:first-child,td:first-child{text-align:left}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:9px 10px;border-bottom:1px solid var(--line)}th{text-align:right;font-size:13px;color:var(--pri);font-weight:700}th:first-child,td:first-child{text-align:left}
 tbody tr:hover{background:var(--card)}
 .stc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.stc select,.sbtn{height:36px;border-radius:18px;border:2px solid var(--line);background:var(--bg);padding:0 12px;font-size:14px;font-weight:600}
 .stw{border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px var(--sh)}.sttab{font-size:14px}.sttab th,.sttab td{padding:7px 10px;white-space:nowrap}
@@ -232,8 +232,8 @@ tbody tr:hover{background:var(--card)}
 .sttab .tt td{font-weight:800;border-top:2px solid var(--pri)}.sttab .tt2 td{font-weight:700}
 .sttab td.z{color:var(--line)}.sttab .cur{background:var(--sky)}
 .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}.foot button{height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--line);background:var(--bg);font-weight:700}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:light-dark(#163450,#e4f0fb);color:light-dark(#fff,#0c1624);box-shadow:0 8px 24px var(--sh);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
-.toast button{white-space:nowrap;background:none;border:0;color:light-dark(#a8d3f5,#1a5a93);font-weight:800;min-height:36px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);box-shadow:0 8px 24px var(--sh);padding:10px 16px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:9;max-width:92vw}
+.toast button{white-space:nowrap;background:none;border:0;color:light-dark(#ffb48a,#d13c08);font-weight:800;min-height:36px}
 </style>
 <section class="band view" data-view="stats" hidden><div class="wrap">
   <div class="lhd"><h2 id="sttitle">統計總表</h2>
@@ -245,8 +245,8 @@ tbody tr:hover{background:var(--card)}
   <div class="foot"><button id="sttsv">複製這張表</button><button id="csv">複製全部紀錄為 CSV</button><span class="mute" id="csvmsg" style="font-size:14px">格式與原匯出檔相同，可貼到試算表。</span></div>
 </div></section>
 <style>
-.mgbtn{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;color:light-dark(#2f7cc0,#8ec8f5);font-size:15px}.mgbtn:hover{border-color:var(--pri2)}
-.ov{position:fixed;inset:0;background:rgb(16 40 70/.4);backdrop-filter:blur(3px);z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:4vh 12px;overflow:auto}
+.mgbtn{height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;color:var(--pri);font-size:15px}.mgbtn:hover{border-color:var(--pri2)}
+.ov{position:fixed;inset:0;background:#2b0f0699;backdrop-filter:blur(3px);z-index:8;display:flex;justify-content:center;align-items:flex-start;padding:4vh 12px;overflow:auto}
 .pnl{background:var(--bg);border-top:6px solid var(--pri);border-radius:18px;width:min(640px,100%);padding:20px;display:grid;gap:14px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
 .pnl .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .pnl .x{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-size:20px}
@@ -257,7 +257,7 @@ tbody tr:hover{background:var(--card)}
 .mr button{height:36px;font-size:14px;padding:0 10px}.mr input{flex:1;height:40px;border:2px solid var(--tr);border-radius:8px;padding:0 10px;background:var(--bg);min-width:8em}
 .grp>.mr:first-child{background:var(--card)}.grp>.mr:first-child .nm{font-weight:800}
 .subs{padding:4px 0 8px 18px;display:grid;gap:2px}.subs .addr{padding:4px 10px 0 0}.subs .addr input,.subs .addr button{height:38px;font-size:15px}
-.mr .vis{min-width:4.6em}.mr .vis[aria-pressed=true]{background:var(--sky);border-color:var(--pri2);color:light-dark(#1a5a93,#e4f0fb)}.mr .vis[aria-pressed=false]{background:transparent;color:var(--mute);border-style:dashed}
+.mr .vis{min-width:4.6em}.mr .vis[aria-pressed=true]{background:var(--sky);border-color:var(--pri2);color:var(--ink)}.mr .vis[aria-pressed=false]{background:transparent;color:var(--mute);border-style:dashed}
 .mr.hid .nm{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
 .mr .rm{color:var(--out);border-color:var(--out);background:transparent}
 .cf{background:light-dark(#fff1f0,#2a1715)}.cf .nm{flex-basis:100%}.mv{display:flex;gap:6px;flex:1;flex-wrap:wrap}.mv select{flex:1;height:36px;border:2px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px;min-width:7em}
@@ -269,12 +269,12 @@ tbody tr:hover{background:var(--card)}
 </style>
 <style>
 .up{color:light-dark(#e0564e,#ff7a72)}.dn{color:light-dark(#1f9d63,#4fd193)}
-.ihero{border-radius:22px;padding:22px;color:#fff;background:radial-gradient(circle at 85% 10%,rgb(255 214 120/.45),transparent 40%),linear-gradient(135deg,#2a5fc9,#3d93dd 45%,#3fb6d8 75%,#5fd3b4);box-shadow:0 12px 30px var(--sh);position:relative;overflow:hidden}
+.ihero{border-radius:22px;padding:22px;color:#fff;background:radial-gradient(circle at 85% 10%,rgb(255 214 120/.45),transparent 40%),linear-gradient(135deg,#a82a06,#d13c08 40%,#f0682a 75%,#ff9a5a);box-shadow:0 12px 30px var(--sh);position:relative;overflow:hidden}
 .ihero::after{content:"";position:absolute;right:-60px;bottom:-90px;width:260px;height:260px;border-radius:50%;background:rgb(255 255 255/.12)}
 .ihero small{opacity:.85;font-size:13px}.ihero .big{font-size:clamp(32px,6vw,46px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;margin:2px 0 6px}
 .ihero .pl{display:inline-flex;gap:8px;align-items:center;background:rgb(255 255 255/.2);border-radius:999px;padding:4px 12px;font-weight:800;font-variant-numeric:tabular-nums}
 .ihero .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;position:relative;z-index:1}.ihero .grid b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.ihero .acts{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1;flex-wrap:wrap}.ihero .acts button{height:42px;padding:0 16px;border-radius:21px;border:0;font-weight:800;background:#fff;color:#1a5a93}.ihero .acts button.g{background:rgb(255 255 255/.22);color:#fff}
+.ihero .acts{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1;flex-wrap:wrap}.ihero .acts button{height:42px;padding:0 16px;border-radius:21px;border:0;font-weight:800;background:#fff;color:#a82a06}.ihero .acts button.g{background:rgb(255 255 255/.22);color:#fff}
 .isec{margin-top:26px}.isec h2{font-size:20px;margin-bottom:10px}
 .ilist{display:grid;gap:8px}
 .ih{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);text-align:left;width:100%;cursor:pointer}
@@ -301,11 +301,11 @@ tbody tr:hover{background:var(--card)}
 .itr .k{font-size:12px;font-weight:800;padding:3px 8px;border-radius:8px;color:#fff}.itr small{color:var(--mute)}
 .ipr{display:grid;grid-template-columns:minmax(0,1fr) 9em;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.ipr input{height:42px;border:2px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;background:var(--bg);font-size:16px}
 #itx{z-index:9}.toast{z-index:11!important}
-.rtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rtab th{background:#2a9d68;color:#fff;font-weight:700;text-align:right;padding:7px 8px;white-space:nowrap}.rtab th:first-child,.rtab td:first-child{text-align:left}
+.rtab{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.rtab th{background:var(--pri);color:#fff;font-weight:700;text-align:right;padding:7px 8px;white-space:nowrap}.rtab th:first-child,.rtab td:first-child{text-align:left}
 .rtab td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rtab tr:nth-child(even) td{background:var(--card)}
 .rtab input{width:4.2em;height:32px;border:1.5px solid var(--line);border-radius:8px;text-align:right;padding:0 6px;background:var(--bg);font-size:14px}
 .iempty{text-align:center;padding:30px 16px;color:var(--mute);border:2px dashed var(--line);border-radius:18px}
-.qrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}.qc{display:grid;line-height:1.25;padding:8px 14px 8px 12px;border-radius:14px;background:light-dark(#fff,#13243a);color:var(--ink);text-decoration:none;min-width:7em;border-left:5px solid var(--qc,#3d93dd);box-shadow:0 4px 14px rgb(0 0 0/.12);transition:transform .15s}.qc:hover{transform:translateY(-2px)}.qc b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.qcu{font-style:normal;font-size:.62em;font-weight:700;opacity:.65;margin-right:2px}.qc small{font-size:12px;color:var(--mute)}.qc small:first-child{color:var(--qc,#3d93dd);font-weight:800;letter-spacing:.02em}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:relative;z-index:1}.qc{display:grid;line-height:1.25;padding:8px 14px 8px 12px;border-radius:14px;background:var(--bg);color:var(--ink);text-decoration:none;min-width:7em;border-left:5px solid var(--qc,#e8742c);box-shadow:0 4px 14px rgb(0 0 0/.12);transition:transform .15s}.qc:hover{transform:translateY(-2px)}.qc b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.qcu{font-style:normal;font-size:.62em;font-weight:700;opacity:.65;margin-right:2px}.qc small{font-size:12px;color:var(--mute)}.qc small:first-child{color:var(--qc,#e8742c);font-weight:800;letter-spacing:.02em}
 .ihero .g3>div{background:rgb(255 255 255/.16);border-radius:14px;padding:10px 12px;border-top:4px solid var(--c,#fff)}
 .ihero .pl.plu{background:#ffe3e0;color:#c4372f}.ihero .pl.pld{background:#d9f5e7;color:#14804d}
 @media(max-width:520px){.ihero{padding:16px;border-radius:18px}.ihero .grid.g3{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px}.ihero .g3>div:first-child{grid-column:1/-1}.ihero .grid.g3 b{font-size:clamp(15px,5.6vw,22px)!important}.ihero .grid.g3>div{padding:10px 10px}.ihero .grid.g3>div:first-child b{font-size:32px!important}.ihero .pl{font-size:14px;flex-wrap:wrap}
@@ -435,7 +435,7 @@ function buildLists(){
   S.accts=ordered(Object.keys(acc),S.meta.order.a,(a,b)=>acc[b]-acc[a]);
   buildColors();fillAcct();fillMain();
 }
-const PAL=['#f0a53a','#ec6f66','#3d93dd','#8b7cf6','#26a69a','#e86aa6','#5aa9e6','#86b33f','#e98a4f','#6f8fb3','#b07ce8','#3fae7c','#d39a1f','#5c6bc0','#e5737d','#4db6ac'];
+const PAL=['#f0a53a','#ec6f66','#e8742c','#8b7cf6','#26a69a','#e86aa6','#5aa9e6','#86b33f','#e98a4f','#6f8fb3','#b07ce8','#3fae7c','#d39a1f','#5c6bc0','#e5737d','#4db6ac'];
 const hsh=t=>{let h=0;for(const ch of t)h=(h*31+ch.codePointAt(0))>>>0;return h};
 function buildColors(){const used=new Set(),col={};for(const m of Object.keys(S.cats||{}).sort()){let i=hsh(m)%PAL.length,n=0;while(used.has(i)&&n++<PAL.length)i=(i+1)%PAL.length;if(used.size>=PAL.length)used.clear();used.add(i);col[m]=PAL[i]}S.ccol=col}
 const ccol=m=>S.ccol?.[m]||PAL[hsh(m||'?')%PAL.length];
@@ -713,7 +713,7 @@ const fP=n=>(+n||0).toLocaleString('zh-TW',{maximumFractionDigits:2});
 const fQ=n=>(+n||0).toLocaleString('zh-TW',{maximumFractionDigits:4});
 const sgn=v=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v));
 const ud=v=>v>0?'up':v<0?'dn':'';
-const IK={b:['買進','#e0564e'],s:['賣出','#1f9d63'],d:['股息','#f0a53a'],in:['入金','#3d93dd'],out:['出金','#8b7cf6'],fx:['換匯','#26a69a']};
+const IK={b:['買進','#e0564e'],s:['賣出','#1f9d63'],d:['股息','#f0a53a'],in:['入金','#e8742c'],out:['出金','#8b7cf6'],fx:['換匯','#26a69a']};
 const hname=h=>h.name||h.code||'未命名';
 const cs=h=>h&&h.cur==='USD'?'US$':'';
 const csA=name=>accCur(name)==='USD'?'US$':'';
@@ -763,7 +763,7 @@ function renderInv(){if(!$('ihero'))return;applyLock();applyQuotes();const H=inv
   if(IV.amg){renderAccMg(cash);}else $('iaccl').innerHTML=accs.map(ac=>{const c=csA(ac.name),cb=cash[ac.name]||0,hm=held.filter(x=>x.h.acct===ac.name).reduce((a,x)=>a+x.mv,0),n=held.filter(x=>x.h.acct===ac.name).length;
     const fix=IV.afix===ac.name?`<span class="sub" style="justify-content:flex-end;gap:6px"><input id="iafin" type="number" step="any" inputmode="decimal" value="${Math.round(cb*100)/100}" aria-label="實際現金" style="height:38px;width:10em;border:2px solid var(--pri);border-radius:10px;padding:0 10px;text-align:right;background:var(--bg)"><button class="sbtn" data-af="ok" data-n="${esc(ac.name)}">確定</button><button class="sbtn" data-af="no">取消</button></span>`
       :`<span class="sub"><span>現金${n?` · 持股 ${n} 檔（不計入）`:''}${ac.open?' · 已校正':''}</span><span><button class="sbtn" data-af="fix" data-n="${esc(ac.name)}" style="height:30px">校正現金</button></span></span>`;
-    return `<div class="ih" data-acc="${esc(ac.name)}"><span class="ic" style="background:${ac.cur==='USD'?'#26a69a':'#3d93dd'}" aria-hidden="true">${ac.cur==='USD'?'$':'台'}</span><span class="nm"><b>${esc(ac.name)}</b> <small>${ac.cur==='USD'?'美元':'台幣'} · 點開看交易</small></span><span class="mv ${cb<0?'o':''}">${cb<0?'−':''}${c}${fP(Math.abs(cb))}</span>${fix}</div>`}).join('');
+    return `<div class="ih" data-acc="${esc(ac.name)}"><span class="ic" style="background:${ac.cur==='USD'?'#26a69a':'#e8742c'}" aria-hidden="true">${ac.cur==='USD'?'$':'台'}</span><span class="nm"><b>${esc(ac.name)}</b> <small>${ac.cur==='USD'?'美元':'台幣'} · 點開看交易</small></span><span class="mv ${cb<0?'o':''}">${cb<0?'−':''}${c}${fP(Math.abs(cb))}</span>${fix}</div>`}).join('');
   {const fi=$('iafin');if(fi){fi.focus();fi.select()}}
   // import suggestion
   $('iimp').innerHTML=S.inv.imported||S.inv.histImported||S.inv.hold.some(h=>/IWDA|CBU7/.test(h.code||''))?'':`<div class="icard" style="margin-top:14px;border-color:var(--pri2);background:var(--card)"><h2 style="font-size:18px">從「個人記錄」試算表匯入持股</h2>
@@ -1035,7 +1035,7 @@ function applyQuotes(){if(!QI)return false;let ch=false;const P=QI.prices||{};
 function renderOwnR(H){const el=$('iownr');if(!el)return;const O={};
   for(const x of Object.values(H)){if(!(x.qty>0))continue;const o=x.h.owner||'未指定',v=x.mv*rate(x.h),g=O[o]??={v:0,sec:{}};g.v+=v;const k=x.h.code||hname(x.h);g.sec[k]=(g.sec[k]||0)+v}
   const L=Object.entries(O).sort((a,b)=>b[1].v-a[1].v),tot=L.reduce((a,[,g])=>a+g.v,0);if(!tot){el.innerHTML='<div class="empty">有持股後會顯示每個人的持股比例</div>';return}
-  const OC=['#3d93dd','#e86aa6','#26a69a','#f0a53a','#8b7cf6'],col=i=>OC[i%OC.length];
+  const OC=['#e8742c','#e86aa6','#26a69a','#f0a53a','#8b7cf6'],col=i=>OC[i%OC.length];
   const C=2*Math.PI*54;let off=0,seg='';L.forEach(([o,g],i)=>{const d=g.v/tot*C;seg+=`<circle r="54" cx="75" cy="75" fill="none" stroke="${col(i)}" stroke-width="20" stroke-dasharray="${Math.max(d-1.2,.01)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 75 75)"><title>${esc(o)}</title></circle>`;off+=d});
   el.innerHTML=`<div class="cdon"><svg viewBox="0 0 150 150" role="img" aria-label="持有人比例"><circle r="54" cx="75" cy="75" fill="none" stroke="var(--card)" stroke-width="20"/>${seg}</svg><div>${L.map(([o,g],i)=>`<small><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${col(i)};margin-right:6px"></span>${esc(o)}</small><b style="font-size:18px">${(g.v/tot*100).toFixed(1)}%</b>`).join('')}</div></div>
     <div class="bars">${L.map(([o,g],i)=>`<div class="bar"><span style="font-weight:700">${esc(o)}</span><span class="tr"><i style="width:${g.v/L[0][1].v*100}%;background:${col(i)}"></i></span><span class="num">${fmt(g.v)}<span class="pct" style="--c:${col(i)}">${(g.v/tot*100).toFixed(0)}%</span></span></div>
@@ -1074,7 +1074,7 @@ $('ireb').addEventListener('click',ev=>{if(ev.target.closest('[data-rw=reset]'))
 // --- manage investment accounts
 function renderAccMg(cash){const L=S.inv.iaccts;
   $('iaccl').innerHTML=L.map((a,i)=>{const n=S.inv.tx.filter(t=>t.acct===a.name||t.to===a.name).length;
-    return `<div class="ih" style="cursor:default;grid-template-columns:40px minmax(0,1fr) auto"><span class="ic" style="background:${a.cur==='USD'?'#26a69a':'#3d93dd'};grid-row:auto" aria-hidden="true">${a.cur==='USD'?'$':'台'}</span><span class="nm"><b>${esc(a.name)}</b> <small>${a.cur==='USD'?'美元':'台幣'} · ${n} 筆交易</small></span>
+    return `<div class="ih" style="cursor:default;grid-template-columns:40px minmax(0,1fr) auto"><span class="ic" style="background:${a.cur==='USD'?'#26a69a':'#e8742c'};grid-row:auto" aria-hidden="true">${a.cur==='USD'?'$':'台'}</span><span class="nm"><b>${esc(a.name)}</b> <small>${a.cur==='USD'?'美元':'台幣'} · ${n} 筆交易</small></span>
       <span style="display:flex;gap:4px"><button class="sbtn" data-am="up" data-i="${i}" aria-label="上移"${i?'':' disabled'} style="width:38px;padding:0">↑</button><button class="sbtn" data-am="dn" data-i="${i}" aria-label="下移"${i<L.length-1?'':' disabled'} style="width:38px;padding:0">↓</button><button class="sbtn" data-am="del" data-i="${i}" style="color:var(--out);border-color:var(--out)">刪除</button></span></div>`}).join('')+
     `<form class="ih iform" id="iaadd" style="cursor:default;display:grid;grid-template-columns:minmax(0,1fr) 7em auto;gap:8px;align-items:end"><label>新帳戶名稱<input id="ianame" placeholder="例如 美金-媽（幣別-持有人）"></label><label>幣別<select id="iacur"><option value="TWD">台幣</option><option value="USD">美元</option></select></label><button class="sbtn" type="submit" style="height:46px">新增</button></form>
     <p class="note" style="margin:0">名稱「-」後面是持有人，會出現在上方的篩選按鈕。刪除帳戶會一併刪除它的交易（記帳本那邊已同步的紀錄會保留）。</p>`}
