@@ -196,6 +196,8 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
 .ar2 .aa button{height:34px;padding:0 10px;white-space:nowrap;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:700}
 .ar2 .aa input{height:38px;width:10em;border:2px solid var(--pri);border-radius:10px;padding:0 10px;text-align:right;background:var(--bg)}
 .ar2 .adj{font-size:12px;color:var(--mute);margin-left:6px;font-weight:400}
+.km{position:relative;display:inline-flex}.ar2 .aa .kb{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:transparent;font-size:22px;line-height:1;color:var(--mute)}.ar2 .aa .kb:hover,.ar2 .aa .kb[aria-expanded=true]{background:var(--sky);color:var(--pri)}
+.kmn{position:absolute;right:0;top:44px;z-index:6;display:grid;min-width:8em;padding:4px;background:var(--card);border:1px solid rgb(212 175 55/.4);border-radius:12px;box-shadow:0 12px 28px var(--sh)}.ar2 .aa .kmn button{height:42px;border:0;background:none;text-align:left;padding:0 14px;border-radius:8px;font-size:15px}.ar2 .aa .kmn button:hover{background:var(--sky)}
 @media(max-width:480px){.ar2{gap:4px 8px;padding:8px}.ar2 .ab{font-size:16px}.ar2 .aa button{padding:0 8px;font-size:13px}}.ar2.hid{opacity:.6}
 .afp{background:var(--sky)!important;display:inline-flex;align-items:center;gap:6px;font-weight:700}.afp button{border:0;background:none;font-size:16px;color:var(--pri);min-width:28px;min-height:28px}
 
@@ -676,7 +678,7 @@ function renderAccounts(){if(!$('abd').value)$('abd').value=today;const asof=$('
   $('atot').hidden=true;
   const row=a=>{const v=Math.round(b[a]||0),off=S.meta.open[a];
     const act=AF.fix===a?`<input type="number" inputmode="decimal" step="any" id="afin" value="${v}" aria-label="實際餘額"><button data-a="ok" data-k="${esc(a)}">確定</button><button data-a="no">取消</button>${off?`<button data-a="reset" data-k="${esc(a)}">清除校正</button>`:''}`
-      :`<button data-a="see" data-k="${esc(a)}">明細</button><button data-a="fix" data-k="${esc(a)}">校正</button>`;
+      :`<span class="km"><button class="kb" data-a="menu" data-k="${esc(a)}" aria-label="${esc(a)} 更多動作" aria-haspopup="menu" aria-expanded="${AF.menu===a}">⋯</button>${AF.menu===a?`<span class="kmn" role="menu"><button role="menuitem" data-a="see" data-k="${esc(a)}">明細</button><button role="menuitem" data-a="fix" data-k="${esc(a)}">校正</button></span>`:''}</span>`;
     return `<div class="ar2${hid.has(a)?' hid':''}${AF.fix===a?' fx':''}"><span class="ic" style="background:${acol(a)}" aria-hidden="true">${esc([...a][0])}</span><div class="an"><b title="${esc(a)}">${esc(a)}${off&&AF.fix!==a?`<span class="adj">已校正</span>`:''}${NOCNT.has(a)?`<span class="adj">不計入合計</span>`:''}</b></div><div class="ab num ${v<0?'o':''}">${sg(v)}</div><div class="aa">${act}</div></div>`};
   const vis=all.filter(a=>!hid.has(a)),hd=all.filter(a=>hid.has(a));
   const bs=L=>L.reduce((s,a)=>s+Math.round(b[a]||0),0);
@@ -684,7 +686,10 @@ function renderAccounts(){if(!$('abd').value)$('abd').value=today;const asof=$('
     return `<section class="aown"><h3><span>${AK[k]}${k==='c'?'與存款':''}</span><small>合計 <b class="num ${t<0?'o':''}">${sg(t)}</b></small></h3>`+G.map(g=>{const s=bs(g.L);return `<div class="agh"><span>${g.o} · ${g.L.length} 個</span><span class="num ${s<0?'o':''}">${sg(s)}</span></div>`+g.L.map(row).join('')}).join('')+'</section>'}).join('')+(hid.size?`<p class="note" style="margin:10px 0 0">另有 ${hid.size} 個設成「不顯示」的帳戶沒有列出，也不算進上面的合計；要改回來，到記帳頁的「管理分類與帳戶」切換。</p>`:'');
   const fi=$('afin');if(fi){fi.focus();fi.select()}}
 $('abd').onchange=renderAccounts;
+document.addEventListener('click',ev=>{if(AF.menu&&!ev.target.closest('.km')){AF.menu=null;renderAccounts()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&AF.menu){const a=AF.menu;AF.menu=null;renderAccounts();[...$('alist').querySelectorAll('.kb')].find(b=>b.dataset.k===a)?.focus()}});
 $('alist').onclick=ev=>{const btn=ev.target.closest('button[data-a]');if(!btn)return;const a=btn.dataset.k,act=btn.dataset.a;
+  if(act==='menu'){AF.menu=AF.menu===a?null:a;renderAccounts();if(AF.menu)$('alist').querySelector('.kmn button')?.focus();return}AF.menu=null;
   if(act==='hid'){AF.showHid=!AF.showHid;renderAccounts()}
   else if(act==='fix'){AF.fix=a;renderAccounts()}
   else if(act==='no'){AF.fix=null;renderAccounts()}
