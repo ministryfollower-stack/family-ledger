@@ -18,8 +18,8 @@ cut(/try\{const r=await fetch\('history\.json'\);const j=await r\.json\(\);/, "t
 
 // login gate: styles + markup right after <body>, logic before the boot block
 const gateCss = `<style>
-.gate{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 0%,rgb(212 175 55/.18),transparent 60%),var(--band);display:grid;place-items:center;padding:16px;overflow:auto}
-.gate form{width:min(380px,100%);background:var(--card);border:1px solid rgb(212 175 55/.45);border-radius:20px;box-shadow:0 10px 30px var(--sh);padding:26px 22px;display:grid;gap:12px;text-align:center}
+.gate{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 0%,rgb(var(--acc)/.18),transparent 60%),var(--band);display:grid;place-items:center;padding:16px;overflow:auto}
+.gate form{width:min(380px,100%);background:var(--card);border:1px solid rgb(var(--acc)/.45);border-radius:20px;box-shadow:0 10px 30px var(--sh);padding:26px 22px;display:grid;gap:12px;text-align:center}
 .gate .lk{width:64px;height:64px;border-radius:50%;margin:0 auto 2px;display:grid;place-items:center;background:var(--sky)}
 .gate h1{font-size:28px;color:var(--gold,var(--ink))}
 .gate input:not([type=checkbox]){height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px;width:100%;font-size:17px}
@@ -43,7 +43,7 @@ const gateCss = `<style>
 </form></div>`;
 s = s.replace('<body>\n', '<body>\n' + gateCss + '\n');
 if (!s.includes('id="gate"')) throw new Error('gate not inserted');
-cut(/<h1>家庭記帳本<\/h1>\n    <div class="mnav">/, '<h1>家庭記帳本</h1>\n    <button type="button" class="lo" id="logout">登出</button>\n    <div class="mnav">');
+cut(/aria-haspopup="dialog">外觀<\/button><\/div>/, 'aria-haspopup="dialog">外觀</button><button type="button" class="lo" id="logout">登出</button></div>');
 
 const gateJs = `// ---------- login (data.enc is AES-GCM; key = PBKDF2(帳號+密碼)) ----------
 const GK='ledger-gate',GU='ledger-user';
