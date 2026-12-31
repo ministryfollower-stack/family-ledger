@@ -277,7 +277,7 @@ tbody tr:hover{background:var(--card)}
 .ihero small{opacity:.85;font-size:13px}.ihero .big{font-size:clamp(32px,6vw,46px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;margin:2px 0 6px}
 .ihero .pl{display:inline-flex;gap:8px;align-items:center;background:rgb(255 255 255/.2);border-radius:999px;padding:4px 12px;font-weight:800;font-variant-numeric:tabular-nums}
 .ihero .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px;position:relative;z-index:1}.ihero .grid b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.ihero .acts{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1;flex-wrap:wrap}.ihero .acts button{height:42px;padding:0 16px;border-radius:21px;border:0;font-weight:800;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0d0c0a}.ihero .acts button.g{border:1px solid rgb(212 175 55/.5)}.ihero .acts button.g{background:rgb(255 255 255/.22);color:#fff}
+.ihero .acts{display:flex;gap:8px;margin-top:16px;position:relative;z-index:1;flex-wrap:wrap}.ihero .acts button{height:42px;padding:0 16px;border-radius:21px;border:0;font-weight:800;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#0d0c0a}.ihero .acts button.g{border:1px solid rgb(212 175 55/.5)}.ihero .acts button{white-space:nowrap;flex:1 1 auto!important}.ihero .acts button.g{background:rgb(255 255 255/.22);color:#fff}
 .isec{margin-top:26px}.isec h2{font-size:20px;margin-bottom:10px}
 .ilist{display:grid;gap:8px}
 .ih{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--bg);text-align:left;width:100%;cursor:pointer}
@@ -748,6 +748,15 @@ function invCalc(){const H={},SEC={};for(const s of S.inv.hold)SEC[s.id]=s;
   for(const s of S.inv.hold)if(!Object.values(H).some(x=>x.h.sid===s.id))H[s.id]=mk(s,'');
   for(const id in H){const x=H[id];x.avg=x.qty?x.cost/x.qty:0;x.price=x.h.price!=null?x.h.price:x.avg;x.mv=x.qty*x.price;x.unr=x.mv-x.cost;x.pct=x.cost?x.unr/x.cost:0}
   H.__cash=cash;return H}
+// 年化報酬率（XIRR）：買進為流出、賣出和股息為流入，今天的市值當作最後一筆流入；跨帳戶合併計算，帳戶間移轉會互相抵銷
+function xirr(cf){if(cf.length<2||!cf.some(c=>c[1]<0)||!cf.some(c=>c[1]>0))return null;const t0=Date.parse(cf[0][0]),Y=31557600000;
+  const f=r=>cf.reduce((s,[d,v])=>s+v/Math.pow(1+r,(Date.parse(d)-t0)/Y),0);let lo=-0.99,hi=10,flo=f(lo);if(flo*f(hi)>0)return null;
+  for(let i=0;i<200;i++){const m=(lo+hi)/2,fm=f(m);if(Math.abs(fm)<1e-6)return m;if(flo*fm<0)hi=m;else{lo=m;flo=fm}}return (lo+hi)/2}
+function irrOf(sids,H){const set=new Set(sids),cf=[];
+  for(const t of S.inv.tx){if(!set.has(t.hid)||isFund(t.k))continue;const v=t.k==='b'?-(t.q*t.p+(t.fee||0)):t.k==='s'?t.q*t.p-(t.fee||0)-(t.tax||0):t.k==='d'?(t.amt||0):0;if(v)cf.push([t.d,v*rateA(t.acct)])}
+  let mv=0;for(const x of Object.values(H))if(set.has(x.h.sid)&&x.qty>0)mv+=x.mv*rate(x.h);if(mv>0)cf.push([today,mv]);
+  cf.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);const r=xirr(cf);return r==null?null:{r,from:cf[0][0]}}
+const pctS=v=>(v>0?'+':'')+(v*100).toFixed(2)+'%';
 function renderInv(){if(!$('ihero'))return;applyLock();applyQuotes();const H=invCalc(),cash=H.__cash;delete H.__cash;Object.defineProperty(H,'__cashAll',{value:cash,enumerable:false});
   const owners=[...new Set(S.inv.iaccts.map(a=>accOwner(a.name)).filter(Boolean))];
   if(IV.owner&&!owners.includes(IV.owner))IV.owner='';
@@ -761,7 +770,7 @@ function renderInv(){if(!$('ihero'))return;applyLock();applyQuotes();const H=inv
   const yr=today.slice(0,4),ids=new Set(xs.map(x=>x.h.id)),divY=S.inv.tx.filter(t=>t.k==='d'&&ids.has(pk(t.hid,t.acct))&&t.d.startsWith(yr)).reduce((a,t)=>a+(t.amt||0)*rateA(t.acct),0);
   const hasUSD=S.inv.iaccts.some(a=>a.cur==='USD');
   $('ihero').innerHTML=`<div class="grid g3"><div style="--c:#ffd36e"><small>${IV.owner?esc(IV.owner)+' · ':''}總資產（台幣）</small><b>${fmt(mv)}</b></div><div style="--c:#c3b5ff"><small>投入成本</small><b>${fmt(cost)}</b></div><div style="--c:#8ff0c8"><small>帳戶現金</small><b>${sgn(cashT).replace('+','')}</b></div></div>
-    <span class="pl ${unr>0?'plu':unr<0?'pld':''}" style="margin-top:12px;position:relative;z-index:1">未實現損益 ${sgn(unr)}　${cost?(pct>0?'+':'')+(pct*100).toFixed(2)+'%':'—'}</span>
+    <span class="pl ${unr>0?'plu':unr<0?'pld':''}" style="margin-top:12px;position:relative;z-index:1">未實現損益 ${sgn(unr)}　${cost?(pct>0?'+':'')+(pct*100).toFixed(2)+'%':'—'}</span> ${(()=>{if(IV.owner)return '';const ir=irrOf(S.inv.hold.map(s=>s.id),H);return ir?`<span class="pl ${ir.r>0?'plu':ir.r<0?'pld':''}" style="margin:8px 0 0;position:relative;z-index:1">年化報酬率 ${pctS(ir.r)}<small style="font-weight:600;opacity:.75">（${esc(ir.from.slice(0,4))} 年起）</small></span>`:''})()}
     <div class="qrow">${hasUSD?`<a class="qc" style="--qc:#26a69a" href="https://ebank.taipeifubon.com.tw/B2C/cfhqu/cfhqu011/CFHQU011_Home.faces?menuId=CFH0203&amp;showLogin=true&amp;popupMode=true&amp;frameMode=false" target="_blank" rel="noopener"><small>美元匯率</small><b>${fP(S.inv.fx)}</b><small>市場匯率${S.inv.fxAt?' · '+esc(S.inv.fxAt.slice(5).replace('-','/')):''}</small></a>`:''}${(()=>{const seen=new Set(),out=[];for(const x of Object.values(H)){if(!(x.qty>0))continue;const s=secOf(x.h.sid);if(!s||seen.has(s.id))continue;seen.add(s.id);const u=qurl(s,x.h.cur);out.push(`<a class="qc" style="--qc:${acol(s.code||s.name||'?')}"${u?` href="${esc(u)}" target="_blank" rel="noopener"`:''}><small>${esc(s.code||hname(s))}</small><b>${s.price!=null?(x.h.cur==='USD'?'<i class="qcu">US$</i>':'')+fP(s.price):'—'}</b><small>${s.priceAt?esc(s.priceAt.slice(5).replace('-','/')):'等待更新'}</small></a>`)}return out.join('')})()}</div>
     <div style="position:relative;z-index:1;margin-top:6px;font-size:12px;opacity:.9">${qBusy?'正在從 Google 試算表讀取現價與匯率…':QI?.updated?`現價與匯率更新於 ${esc(new Date(QI.updated).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}`:''}${QERR?`　<span style="background:rgb(255 255 255/.25);border-radius:6px;padding:1px 6px">${esc(QERR)}</span>`:''}</div>
     <div class="acts"><button data-ia="add">＋ 新增交易</button><button class="g" data-ia="io">入金／出金</button><button class="g" data-ia="sheet">立即更新現價</button>${S.inv.lock?'<button class="g" data-ia="lock">鎖定</button><button class="g" data-ia="pw">密碼設定</button>':'<button class="g" data-ia="pw">設定密碼</button>'}</div>`;
@@ -1063,11 +1072,11 @@ function renderReb(H){const el=$('ireb');if(!el)return;const G={};
   const rows=L.map(g=>`<tr><td><b>${esc(g.s.code||hname(g.s))}</b></td><td><input type="number" min="0" max="100" step="1" data-w="${esc(g.s.id)}" value="${Math.round(g.w*100)/100}" aria-label="${esc(g.s.code||hname(g.s))} 目標比例">%</td><td>${pc(g.mvT/tot)}</td><td>${f2(g.price)}</td><td class="${g.sh>0?'up':g.sh<0?'dn':'mute'}">${g.sh>0?'買入':g.sh<0?'賣出':'不動'}</td><td>${g.sh}</td><td>${f2(g.amt)}</td><td>${f2(g.fee)}</td><td>${pc(totAfter?g.afterT/totAfter:0)}</td></tr>`).join('')
     +`<tr><td><b>現金</b></td><td><input type="number" min="0" max="100" step="1" data-w="__cash" value="${Math.round(cw*100)/100}" aria-label="現金目標比例">%</td><td>${pc(tot?cashT/tot:0)}</td><td class="mute">${dc}${f2(cashT/dr)}</td><td class="mute">—</td><td class="mute">—</td><td>${f2(-flowT/dr)}</td><td>${f2(L.reduce((a,g)=>a+g.fee*g.r,0)/dr)}</td><td>${pc(totAfter?cashAfterT/totAfter:0)}</td></tr>`;
   const rows2=L.map(g=>{const avg=g.qty?g.cost/g.qty:0,pct=g.cost?(g.qty*g.price-g.cost)/g.cost:0;
-    return `<tr><td><b>${esc(g.s.code||hname(g.s))}</b></td><td>${fQ(g.qty)}</td><td>${fmt(g.cost)}</td><td>${f2(avg)}</td><td class="${ud(pct)}">${(pct*100).toFixed(2)}%</td></tr>`}).join('');
+    return `<tr><td><b>${esc(g.s.code||hname(g.s))}</b></td><td>${fQ(g.qty)}</td><td>${fmt(g.cost)}</td><td>${f2(avg)}</td><td class="${ud(pct)}">${(pct*100).toFixed(2)}%</td>${(()=>{const ir=irrOf([g.s.id],H);return ir?`<td class="${ud(ir.r)}">${pctS(ir.r)}</td>`:'<td class="mute">—</td>'})()}</tr>`}).join('');
   el.innerHTML=`<div class="scroll"><table class="rtab"><thead><tr><th>代號</th><th>比例</th><th>目前</th><th>現價</th><th>買賣</th><th>股數</th><th>交易金額</th><th>手續費</th><th>交易後</th></tr></thead><tbody>${rows}</tbody></table></div>
     ${Math.abs(ws-100)>0.01?`<p class="note" style="color:var(--out);margin:6px 0 0">比例合計 ${Math.round(ws*100)/100}%，要等於 100% 才算得準。</p>`:''}
-    <div class="scroll" style="margin-top:14px"><table class="rtab"><thead><tr><th>代號</th><th>持有股數</th><th>成本</th><th>成本價</th><th>總報酬率</th></tr></thead><tbody>${rows2}</tbody></table></div>
-    <p class="note" style="margin:8px 0 0">合併所有帳戶計算；現金是所有投資帳戶現金的總和（現價欄顯示金額，交易金額是買賣後現金的增減）。股數取整數（不足一股不買）；交易金額和成本用各標的的幣別，手續費率 0.0015（0.15%）。比例會連動，改一檔、其他自動調整，合計維持 100%。</p>`}
+    <div class="scroll" style="margin-top:14px"><table class="rtab"><thead><tr><th>代號</th><th>持有股數</th><th>成本</th><th>成本價</th><th>總報酬率</th><th>年化報酬率</th></tr></thead><tbody>${rows2}</tbody></table></div>
+    <p class="note" style="margin:8px 0 0">合併所有帳戶計算；現金是所有投資帳戶現金的總和（現價欄顯示金額，交易金額是買賣後現金的增減）。股數取整數（不足一股不買）；交易金額和成本用各標的的幣別，手續費率 0.0015（0.15%）。比例會連動，改一檔、其他自動調整，合計維持 100%。年化報酬率是用每筆買進、賣出、股息的日期和金額，加上今天的市值算出的內部報酬率（XIRR），已把持有時間長短算進去。</p>`}
 $('ireb').addEventListener('change',ev=>{const i=ev.target.closest('input[data-w]');if(!i||i.value==='')return;
   const getS=k=>k==='__cash'?null:secOf(k),setW=(k,w)=>{if(k==='__cash')S.inv.cashWeight=w;else{const s=secOf(k);if(s)s.weight=w}};
   const v=Math.round(Math.max(0,Math.min(100,+i.value))*100)/100,others=[...$('ireb').querySelectorAll('input[data-w]')].filter(x=>x!==i).map(x=>({k:x.dataset.w,w:+x.value||0}));
