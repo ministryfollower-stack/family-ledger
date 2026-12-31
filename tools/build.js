@@ -65,8 +65,12 @@ async function unlockData(){const E=await (await fetch('data.enc',{cache:'no-cac
     catch(e){$('gerr').textContent='帳號或密碼不對';$('gp').value='';$('gp').focus();b.disabled=false;b.textContent='登入'}}})}
 $('logout').onclick=()=>{try{localStorage.removeItem(GK)}catch(e){}location.reload()};
 `;
-cut(/\}catch\(e\)\{if\(!recRan\)runRec\(\)\}/, '}catch(e){if(GAS.url)await syPull(true);if(!recRan)runRec();if(!S.inv.histImported)importHistory()}');
+cut(/\}catch\(e\)\{if\(!recRan\)runRec\(\)\}/, '}catch(e){if(GAS.url)await syPull(true);if(!recRan)runRec();if(!S.inv.histImported)importHistory();if(GAS.url)gasQuotes(false)}');
 cut(/  else saveLocal\(\);\n/, '  else{saveLocal();if(typeof syQueue===\'function\')syQueue(keys)}\n');
+cut(/富邦買入\$\{/, '市場匯率${');
+cut(/正在從 Google 財經和富邦更新現價與匯率…（約 1 分鐘）/, '正在從 Google 試算表讀取現價與匯率…');
+cut(/會自動從 Google 財經讀現價、從台北富邦讀美元即期銀行買入匯率/, '會自動從 Google 試算表（GOOGLEFINANCE）讀現價和美元兌台幣市場匯率');
+cut(/async function fireUpdate\(manual\)\{/, 'async function fireUpdate(manual){if(GAS.url)return gasQuotes(manual);');
 cut(/async function gsFlush\(\)\{\n/, 'async function gsFlush(){\n  if(GAS.url)return gasFlush();\n');
 const syncJs = `// ---------- 雲端同步（GitHub 版：資料存在 Google 試算表的「記帳本(GitHub)-同步」分頁）----------
 const SY={pend:new Set(),t:null,busy:false,ok:false};let SEED=null;
@@ -89,6 +93,12 @@ async function syPull(first){if(SY.busy||SY.pend.size)return;SY.busy=true;if(fir
   catch(e){if(!SY.ok){sync(e.message==='old'?'試算表裡的 Apps Script 還是舊版，請更新後重新整理':'雲端連不上，現在記的帳只存在這台裝置',true);setTimeout(()=>{if(!SY.off&&!SY.ok)syPull(true)},30000)}}
   finally{SY.busy=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GAS.url&&SY.ok)syPull(false)});
+// 現價與匯率：由試算表的 GOOGLEFINANCE 讀取（經 Apps Script）
+async function gasQuotes(manual){if(qBusy){if(manual)toast('正在更新中，請稍候');return}qBusy=true;QERR='';renderInv();
+  try{const H=invCalc();delete H.__cash;const held=new Set(Object.values(H).filter(x=>x.qty>0).map(x=>x.h.sid));const codes=[...new Map(S.inv.hold.filter(s=>s.code&&held.has(s.id)).map(s=>[s.code.toUpperCase(),{code:s.code.toUpperCase(),ex:exOf(s)}])).values()];
+    const j=await gasCall({action:'quotes',codes});QI={prices:j.prices||{},fx:j.fx||null,updated:j.updated||new Date().toISOString()};
+    qBusy=false;const miss=codes.filter(c=>!QI.prices[c.code]).map(c=>c.code);QERR=miss.length?'讀不到 '+miss.join('、')+' 的現價':'';render();if(manual)toast('現價與匯率已更新')}
+  catch(e){qBusy=false;QERR=e.message==='old'?'試算表裡的 Apps Script 需要更新':'無法讀取現價，稍後再試';renderInv()}}
 `;
 const gasJs = `// ---------- Google 試算表備份（GitHub 版：經由試算表裡的 Apps Script）----------
 let GAS={url:'',token:''};

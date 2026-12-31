@@ -346,7 +346,7 @@ tbody tr:hover{background:var(--card)}
     <div class="icard" style="grid-column:1/-1"><h2>再平衡</h2><div id="ireb"></div></div>
   </div>
   <div class="isec icard"><h2>記帳本裡的投資</h2><div id="iledger"></div></div>
-  <p class="note" style="margin-top:14px">損益採台股習慣：漲紅跌綠。每次打開記帳本（距上次更新超過 30 分鐘時），會自動從 Google 財經讀現價、從台北富邦讀美元即期銀行買入匯率，不用手動輸入；平均成本含買進手續費，賣出時以平均成本計算已實現損益。</p>
+  <p class="note" style="margin-top:14px">損益採台股習慣：漲紅跌綠。每次打開記帳本（距上次更新超過 30 分鐘時），會自動從 Google 試算表（GOOGLEFINANCE）讀現價和美元兌台幣市場匯率，不用手動輸入；平均成本含買進手續費，賣出時以平均成本計算已實現損益。</p>
 </div></section>
 <div class="ov" id="itx" hidden><div class="pnl" role="dialog" aria-modal="true" aria-labelledby="itxt">
   <div class="ph"><h2 id="itxt">新增交易</h2><button class="x" data-close aria-label="關閉">×</button></div>
@@ -762,8 +762,8 @@ function renderInv(){if(!$('ihero'))return;applyLock();applyQuotes();const H=inv
   const hasUSD=S.inv.iaccts.some(a=>a.cur==='USD');
   $('ihero').innerHTML=`<div class="grid g3"><div style="--c:#ffd36e"><small>${IV.owner?esc(IV.owner)+' · ':''}總資產（台幣）</small><b>${fmt(mv)}</b></div><div style="--c:#c3b5ff"><small>投入成本</small><b>${fmt(cost)}</b></div><div style="--c:#8ff0c8"><small>帳戶現金</small><b>${sgn(cashT).replace('+','')}</b></div></div>
     <span class="pl ${unr>0?'plu':unr<0?'pld':''}" style="margin-top:12px;position:relative;z-index:1">未實現損益 ${sgn(unr)}　${cost?(pct>0?'+':'')+(pct*100).toFixed(2)+'%':'—'}</span>
-    <div class="qrow">${hasUSD?`<a class="qc" style="--qc:#26a69a" href="https://ebank.taipeifubon.com.tw/B2C/cfhqu/cfhqu011/CFHQU011_Home.faces?menuId=CFH0203&amp;showLogin=true&amp;popupMode=true&amp;frameMode=false" target="_blank" rel="noopener"><small>美元匯率</small><b>${fP(S.inv.fx)}</b><small>富邦買入${S.inv.fxAt?' · '+esc(S.inv.fxAt.slice(5).replace('-','/')):''}</small></a>`:''}${(()=>{const seen=new Set(),out=[];for(const x of Object.values(H)){if(!(x.qty>0))continue;const s=secOf(x.h.sid);if(!s||seen.has(s.id))continue;seen.add(s.id);const u=qurl(s,x.h.cur);out.push(`<a class="qc" style="--qc:${acol(s.code||s.name||'?')}"${u?` href="${esc(u)}" target="_blank" rel="noopener"`:''}><small>${esc(s.code||hname(s))}</small><b>${s.price!=null?(x.h.cur==='USD'?'<i class="qcu">US$</i>':'')+fP(s.price):'—'}</b><small>${s.priceAt?esc(s.priceAt.slice(5).replace('-','/')):'等待更新'}</small></a>`)}return out.join('')})()}</div>
-    <div style="position:relative;z-index:1;margin-top:6px;font-size:12px;opacity:.9">${qBusy?'正在從 Google 財經和富邦更新現價與匯率…（約 1 分鐘）':QI?.updated?`現價與匯率更新於 ${esc(new Date(QI.updated).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}`:''}${QERR?`　<span style="background:rgb(255 255 255/.25);border-radius:6px;padding:1px 6px">${esc(QERR)}</span>`:''}</div>
+    <div class="qrow">${hasUSD?`<a class="qc" style="--qc:#26a69a" href="https://ebank.taipeifubon.com.tw/B2C/cfhqu/cfhqu011/CFHQU011_Home.faces?menuId=CFH0203&amp;showLogin=true&amp;popupMode=true&amp;frameMode=false" target="_blank" rel="noopener"><small>美元匯率</small><b>${fP(S.inv.fx)}</b><small>市場匯率${S.inv.fxAt?' · '+esc(S.inv.fxAt.slice(5).replace('-','/')):''}</small></a>`:''}${(()=>{const seen=new Set(),out=[];for(const x of Object.values(H)){if(!(x.qty>0))continue;const s=secOf(x.h.sid);if(!s||seen.has(s.id))continue;seen.add(s.id);const u=qurl(s,x.h.cur);out.push(`<a class="qc" style="--qc:${acol(s.code||s.name||'?')}"${u?` href="${esc(u)}" target="_blank" rel="noopener"`:''}><small>${esc(s.code||hname(s))}</small><b>${s.price!=null?(x.h.cur==='USD'?'<i class="qcu">US$</i>':'')+fP(s.price):'—'}</b><small>${s.priceAt?esc(s.priceAt.slice(5).replace('-','/')):'等待更新'}</small></a>`)}return out.join('')})()}</div>
+    <div style="position:relative;z-index:1;margin-top:6px;font-size:12px;opacity:.9">${qBusy?'正在從 Google 試算表讀取現價與匯率…':QI?.updated?`現價與匯率更新於 ${esc(new Date(QI.updated).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}`:''}${QERR?`　<span style="background:rgb(255 255 255/.25);border-radius:6px;padding:1px 6px">${esc(QERR)}</span>`:''}</div>
     <div class="acts"><button data-ia="add">＋ 新增交易</button><button class="g" data-ia="io">入金／出金</button><button class="g" data-ia="sheet">立即更新現價</button>${S.inv.lock?'<button class="g" data-ia="lock">鎖定</button><button class="g" data-ia="pw">密碼設定</button>':'<button class="g" data-ia="pw">設定密碼</button>'}</div>`;
   // accounts
   $('iamg').textContent=IV.amg?'完成':'管理';
@@ -1020,7 +1020,7 @@ function openPw(){IV.detail=null;IV.adetail=null;const has=!!S.inv.lock;$('ihdt'
 // --- quotes: when the page opens, start the on-demand Claude task that reads Google Finance + Fubon and writes quotes/latest
 let qStarted=false,QI=null,lastWatch='',QERR='',qBusy=false,qFiredAt=0,qAutoDone=false,qTimer=null;
 const QTRIG='trig_01HcfeHWbfV81nsdJrhjQyJs',QSTALE=30*60*1000;
-async function fireUpdate(manual){if(qBusy){if(manual)toast('正在更新中，請稍候');return}
+async function fireUpdate(manual){if(GAS.url)return gasQuotes(manual);if(qBusy){if(manual)toast('正在更新中，請稍候');return}
   if(manual&&qFiredAt&&Date.now()-qFiredAt<120000){toast('剛剛才更新過，兩分鐘後再試');return}
   QERR='';qBusy=true;qFiredAt=Date.now();renderInv();
   try{const m=await claude.use('mcp');if(!m)throw{code:'unavailable'};await m.callTool('Claude Code Remote','fire_trigger',{trigger_id:QTRIG});
@@ -1326,6 +1326,12 @@ async function syPull(first){if(SY.busy||SY.pend.size)return;SY.busy=true;if(fir
   catch(e){if(!SY.ok){sync(e.message==='old'?'試算表裡的 Apps Script 還是舊版，請更新後重新整理':'雲端連不上，現在記的帳只存在這台裝置',true);setTimeout(()=>{if(!SY.off&&!SY.ok)syPull(true)},30000)}}
   finally{SY.busy=false}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&GAS.url&&SY.ok)syPull(false)});
+// 現價與匯率：由試算表的 GOOGLEFINANCE 讀取（經 Apps Script）
+async function gasQuotes(manual){if(qBusy){if(manual)toast('正在更新中，請稍候');return}qBusy=true;QERR='';renderInv();
+  try{const H=invCalc();delete H.__cash;const held=new Set(Object.values(H).filter(x=>x.qty>0).map(x=>x.h.sid));const codes=[...new Map(S.inv.hold.filter(s=>s.code&&held.has(s.id)).map(s=>[s.code.toUpperCase(),{code:s.code.toUpperCase(),ex:exOf(s)}])).values()];
+    const j=await gasCall({action:'quotes',codes});QI={prices:j.prices||{},fx:j.fx||null,updated:j.updated||new Date().toISOString()};
+    qBusy=false;const miss=codes.filter(c=>!QI.prices[c.code]).map(c=>c.code);QERR=miss.length?'讀不到 '+miss.join('、')+' 的現價':'';render();if(manual)toast('現價與匯率已更新')}
+  catch(e){qBusy=false;QERR=e.message==='old'?'試算表裡的 Apps Script 需要更新':'無法讀取現價，稍後再試';renderInv()}}
 // ---------- Google 試算表備份（GitHub 版：經由試算表裡的 Apps Script）----------
 let GAS={url:'',token:''};
 const GAS_TAB={L:'記帳本(GitHub)-收支',I:'記帳本(GitHub)-投資交易',A:'記帳本(GitHub)-帳戶與持股'};
@@ -1380,7 +1386,7 @@ $('fd').value=today;setType(0);
       if(!snap.metadata.fromCache){if(!recRan)setTimeout(runRec,0);if(!S.inv.histImported)setTimeout(importHistory,0);setTimeout(gsKick,1500);if(!qStarted)setTimeout(startQuotes,0);clearTimeout(timer);sync('已同步到雲端 · 手機和電腦開同一頁都看得到')}
       rebuild();
     },err=>{clearTimeout(timer);mode='local';if(!recRan)runRec();sync('雲端同步中斷，新紀錄先存在這個瀏覽器',true)});
-  }catch(e){if(GAS.url)await syPull(true);if(!recRan)runRec();if(!S.inv.histImported)importHistory()}
+  }catch(e){if(GAS.url)await syPull(true);if(!recRan)runRec();if(!S.inv.histImported)importHistory();if(GAS.url)gasQuotes(false)}
 })();
 }
 </script>
