@@ -237,7 +237,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
   <div class="lhd"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h2>帳戶餘額</h2><button type="button" class="mgbtn" id="mgopen" style="height:40px;padding:0 14px">管理分類與帳戶</button></div><label class="asof">計算到<input type="date" id="abd"></label></div>
   <div class="atot" id="atot" hidden></div>
   <div class="alist" id="alist"></div>
-  <p class="note" style="margin-top:16px">餘額是從 2016 年起的紀錄推算的：收入加、支出減，轉帳從轉出帳戶扣、轉入帳戶加。紀錄裡沒有更早的期初金額，所以如果和實際不同，按「校正」輸入目前實際餘額就會對準。點「明細」可查看這個帳戶的紀錄。帳戶先分「現金／信用卡」，再分持有人，分錯的可以到「管理分類與帳戶」→「帳戶」調整。</p>
+  
 </div></section>
 <section class="band anaw view" data-view="stats" hidden><div class="wrap ana">
   <div class="cpan"><h2 id="cattitle1">收入分類</h2>
@@ -721,7 +721,7 @@ function renderAccounts(){if(!$('abd').value)$('abd').value=today;const asof=$('
   const vis=all.filter(a=>!hid.has(a)),hd=all.filter(a=>hid.has(a));
   const bs=L=>L.reduce((s,a)=>s+Math.round(b[a]||0),0);
   $('alist').innerHTML=['c','k'].map(k=>{const G=byGroup(all).filter(g=>g.k===k);if(!G.length)return '';const L=G.flatMap(g=>g.L),t=bs(L.filter(a=>!NOCNT.has(a)));
-    return `<section class="aown"><h3><span>${AK[k]}${k==='c'?'與存款':''}</span><small>合計 <b class="num ${t<0?'o':''}">${sg(t)}</b></small></h3>`+G.map(g=>{const s=bs(g.L);return `<div class="agh"><span>${g.o} · ${g.L.length} 個</span><span class="num ${s<0?'o':''}">${sg(s)}</span></div>`+g.L.map(row).join('')}).join('')+'</section>'}).join('')+(hid.size?`<p class="note" style="margin:10px 0 0">另有 ${hid.size} 個設成「不顯示」的帳戶沒有列出，也不算進上面的合計；要改回來，到記帳頁的「管理分類與帳戶」切換。</p>`:'');
+    return `<section class="aown"><h3><span>${AK[k]}${k==='c'?'與存款':''}</span><small>合計 <b class="num ${t<0?'o':''}">${sg(t)}</b></small></h3>`+G.map(g=>{const s=bs(g.L);return `<div class="agh"><span>${g.o} · ${g.L.length} 個</span><span class="num ${s<0?'o':''}">${sg(s)}</span></div>`+g.L.map(row).join('')}).join('')+'</section>'}).join('');
   const fi=$('afin');if(fi){fi.focus();fi.select()}}
 $('abd').onchange=renderAccounts;
 $('alist').addEventListener('keydown',ev=>{const r=ev.target.closest('[data-row]');if(r&&ev.target===r&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();rowMenu(r.dataset.row)}});
