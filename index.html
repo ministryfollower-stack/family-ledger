@@ -607,7 +607,7 @@ function statTSV(){const D=ST.last;if(!D)return'';const K=ST.kind?'收入':'支�
 const INV_FROM='2027-01-01',isInvE=e=>e&&e.t===0&&split(e.c)[0]==='投資';
 const invLinked=eid=>eid&&S.inv.tx.find(t=>t.k==='in'&&t.lid===eid);
 function invDefault(a){const o=agrp(a||'').o,L=S.inv.iaccts;return (L.find(x=>x.cur==='TWD'&&accOwner(x.name)===o)||L.find(x=>x.cur==='TWD')||L[0]||{}).name||''}
-function updInv(keep){const on=S.type===0&&$('fc1').value==='投資'&&(($('fd').value||today)>=INV_FROM||!!invLinked(S.edit));$('linv').hidden=!on;if(!on)return;const el=$('finv'),cur=el.value,touched=el.dataset.touched;
+function updInv(keep){const on=S.type===0&&$('fc1').value==='投資'&&(($('fd').value||today)>=INV_FROM||!!invLinked(S.edit)||!!S.editRule);$('linv').hidden=!on;if(!on)return;const el=$('finv'),cur=el.value,touched=el.dataset.touched;
   el.innerHTML=S.inv.iaccts.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}${a.cur==='USD'?'（美元）':''}</option>`).join('')+'<option value="">不要入金</option>';
   el.value=keep!==undefined?keep:touched?cur:invDefault($('fa1').value)}
 function syncInvFor(eid,e,acct){const old=invLinked(eid);
@@ -660,17 +660,17 @@ function toast(msg,undo){$('tmsg').textContent=msg;undoFn=undo;$('tundo').hidden
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setType(+b.dataset.t));
 $('fc1').onchange=()=>{if($('fc1').value==='__new'){fillMain();openMg(S.type===1?'1':'0',true);return}fillSub();$('fc2').value=''};
 $('form').onsubmit=ev=>{ev.preventDefault();const e=formEntry();if(e==='x')return;if(!e){$('fm').focus();return}
-  const fq=$('fr').value,fe=$('fe').value;
+  const fq=$('fr').value,fe=$('fe').value,iacct=$('linv').hidden?'':$('finv').value,rinv=isInvE(e)&&iacct?iacct:'';
   if(fe&&fq&&fe<e.d){toast('結束日期要在第一次日期之後');return}
   if(S.editRule){const r=S.meta.rec.find(x=>x.id===S.editRule);
     if(r){if(!fq){S.meta.rec=S.meta.rec.filter(x=>x!==r);toast('已刪除循環規則')}
-      else{const ns=e.d!==r.start;Object.assign(r,{t:e.t,c:e.c,a:e.a,m:e.m,n:e.n,freq:fq,end:fe,start:e.d});if(ns){const y=new Date(e.d+'T00:00');y.setDate(y.getDate()-1);if(r.last<dstr(y))r.last=dstr(y)}toast('已更新循環規則')}
+      else{const ns=e.d!==r.start;Object.assign(r,{t:e.t,c:e.c,a:e.a,m:e.m,n:e.n,freq:fq,end:fe,start:e.d,inv:rinv});if(ns){const y=new Date(e.d+'T00:00');y.setDate(y.getDate()-1);if(r.last<dstr(y))r.last=dstr(y)}toast('已更新循環規則')}
       saveMeta();runRec()}
     resetForm(true);return}
   if(fq){const cur=S.edit&&S.all.find(x=>x.id===S.edit);if(!cur||!cur.rid){
-    S.meta.rec.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:e.t,c:e.c,a:e.a,m:e.m,n:e.n,freq:fq,start:e.d,last:e.d,end:fe});
+    S.meta.rec.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:e.t,c:e.c,a:e.a,m:e.m,n:e.n,freq:fq,start:e.d,last:e.d,end:fe,inv:rinv});
     persist(['meta']);setTimeout(()=>{runRec();toast(`已建立循環帳目：${FN[fq]}`)},0)}}
-  const id=S.edit,prev=id&&S.all.find(x=>x.id===id),invSnap=JSON.parse(JSON.stringify(S.inv)),iacct=$('linv').hidden?'':$('finv').value;
+  const id=S.edit,prev=id&&S.all.find(x=>x.id===id),invSnap=JSON.parse(JSON.stringify(S.inv));
   apply(e,id);const eid=id||findNew(e),invCh=syncInvFor(eid,e,iacct);S.month=ym(e.d);$('msel').value=S.month;render();
   const u0=id&&prev?()=>{const{src,id:_,...p}=prev;if(id[0]==='h'){delete S.over[id];persist(['hist']);rebuild()}else apply(p,findNew(e))}:()=>apply(null,findNew(e));
   toast((id?'已更新':`已記下 ${TN[e.t]} ${fmt(e.m)}`)+(invCh&&isInvE(e)&&iacct?`，並入金到「${iacct}」`:''),()=>{u0();if(invCh){S.inv=normInv(invSnap);persist(['inv']);render()}});
@@ -1248,17 +1248,17 @@ function freqText(r){const d=new Date(r.start+'T00:00');return r.freq==='m'?`每
 function nextOf(r){for(let k=0;k<20000;k++){const ds=occ(r,k);if(r.end&&ds>r.end)return null;if(ds>r.last)return ds}return null}
 let recRan=false;
 function seedOnce(){const sd=S.meta.seed||{};if(sd.sep)return;if(sd.usd)S.meta.extra.accts=S.meta.extra.accts.filter(a=>!(['美金-俊傑','美金-向雯'].includes(a)&&!(S.acc||{})[a]));S.meta.seed={...sd,sep:1};saveMeta()}
-function runRec(){recRan=true;seedOnce();const keys=new Set();let n=0;
+function runRec(){recRan=true;seedOnce();const keys=new Set();let n=0,ni=0;
   for(const r of S.meta.rec){if(r.off)continue;
     for(let k=0;k<20000;k++){const ds=occ(r,k);if(ds>today||(r.end&&ds>r.end))break;if(ds<=r.last)continue;
       const id='r'+r.id+'-'+ds,mk=ym(ds),arr=S.added[mk]??=[];
-      if(!arr.some(x=>x.id===id)){arr.push({d:ds,t:r.t,c:r.c,a:r.a,m:r.m,n:r.n,id,rid:r.id});n++}
+      if(!arr.some(x=>x.id===id)){const ne={d:ds,t:r.t,c:r.c,a:r.a,m:r.m,n:r.n,id,rid:r.id};arr.push(ne);n++;if(r.inv&&ds>=INV_FROM&&!invLinked(id)&&S.inv.iaccts.some(a=>a.name===r.inv)){syncInvFor(id,{...ne,c:rc(ne.c),a:ra(ne.a)},r.inv);ni++}}
       keys.add(mk);r.last=ds}}
-  if(keys.size){keys.add('meta');persist([...keys]);rebuild();if(n)toast(`已自動記下 ${n} 筆循環帳目`)}}
+  if(keys.size){keys.add('meta');persist([...keys]);rebuild();if(n)toast(`已自動記下 ${n} 筆循環帳目${ni?`，其中 ${ni} 筆同時入金`:''}`)}}
 function renderRec(){const L=S.meta.rec;$('recopen').textContent=L.length?`循環帳目（${L.length}）`:'循環帳目';
   if($('rc').hidden)return;
   $('rclist').innerHTML=L.length?L.map(r=>{const nx=r.off?null:nextOf(r);
-    return `<div class="rr${r.off?' off':''}">${r.t===2?`<span class="ic" style="background:var(--tr)">轉</span>`:ic(split(rc(r.c))[0])}<span class="nm">${esc(r.t===2?r.a:rc(r.c))}<small>${freqText(r)} · ${esc(r.t===2?'轉帳':ra(r.a))}${r.n?' · '+esc(r.n):''}</small></span><span class="num ${TC[r.t]}" style="font-weight:800">${fmt(r.m)}</span>
+    return `<div class="rr${r.off?' off':''}">${r.t===2?`<span class="ic" style="background:var(--tr)">轉</span>`:ic(split(rc(r.c))[0])}<span class="nm">${esc(r.t===2?r.a:rc(r.c))}<small>${freqText(r)} · ${esc(r.t===2?'轉帳':ra(r.a))}${r.n?' · '+esc(r.n):''}${r.inv?' · 入金到 '+esc(r.inv):''}</small></span><span class="num ${TC[r.t]}" style="font-weight:800">${fmt(r.m)}</span>
     <span class="acts"><span class="mute" style="font-size:13px;align-self:center;flex:1">${r.off?'已暫停':nx?'下次 '+nx:'已結束'}${r.end?' · 到 '+esc(r.end):''}</span><button data-r="edit" data-id="${esc(r.id)}">編輯</button><button data-r="tog" data-id="${esc(r.id)}">${r.off?'恢復':'暫停'}</button><button data-r="del" data-id="${esc(r.id)}" style="color:var(--out);border-color:var(--out);background:transparent">刪除</button></span></div>`}).join('')
    :'<div class="empty">還沒有循環帳目。<br>記帳時把「重複」設成每月、每週等，就會自動建立。</div>'}
 function openRec(){$('rc').hidden=false;renderRec();$('rcclose').focus()}
@@ -1274,7 +1274,7 @@ function loadRule(r){resetForm();S.editRule=r.id;setType(r.t);$('ftitle').textCo
   $('repnote').hidden=false;$('repnote').textContent='日期是第一次的日期。更新只影響之後自動記下的紀錄；重複改成「不重複」會刪除這個規則。';
   const c=rc(r.c),a=ra(r.a);
   if(r.t===2){const[x,y]=a.split('->');setAcct($('fa1'),x||'');setAcct($('fa2'),y||'')}
-  else{const[m,sb]=split(c);if(![...$('fc1').options].some(o=>o.value===m))$('fc1').insertAdjacentHTML('afterbegin',`<option>${esc(m)}</option>`);$('fc1').value=m;fillSub();$('fc2').value=sb;setAcct($('fa1'),a)}
+  else{const[m,sb]=split(c);if(![...$('fc1').options].some(o=>o.value===m))$('fc1').insertAdjacentHTML('afterbegin',`<option>${esc(m)}</option>`);$('fc1').value=m;fillSub();$('fc2').value=sb;setAcct($('fa1'),a);updInv(r.inv||'');$('finv').dataset.touched=1}
   if(innerWidth<=880)$('form').scrollIntoView({behavior:'smooth',block:'start'});$('fm').focus({preventScroll:true})}
 $('fr').onchange=()=>{$('lend').hidden=!$('fr').value};
 
