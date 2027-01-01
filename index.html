@@ -174,6 +174,7 @@ button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:poin
       <label id="la1">帳戶<select id="fa1" required></select></label>
       <label id="la2" hidden>轉入<select id="fa2"></select></label>
     </div>
+    <label id="linv" hidden>同時入金到投資帳戶<select id="finv"></select></label>
     <label>摘要<input id="fn" placeholder="選填"></label>
     <div class="row2" id="reprow"><label>重複<select id="fr"><option value="">不重複</option><option value="d">每天</option><option value="w">每週</option><option value="m">每月</option><option value="y">每年</option></select></label><button type="button" class="mgbtn" id="recopen" style="align-self:end;height:46px">循環帳目</button></div>
     <label id="lend" hidden>結束日期（選填）<input id="fe" type="date"></label>
@@ -503,8 +504,10 @@ function fillAcct(){for(const id of ['fa1','fa2']){const el=$(id),cur=el.value;
   if(cur&&cur!=='__new')setAcct(el,cur)}}
 function setAcct(el,v){if(!v){el.value='';return}if(![...el.options].some(o=>o.value===v))el.insertAdjacentHTML('afterbegin',`<option value="${esc(v)}">${esc(v)}</option>`);el.value=v}
 let lastAcct={fa1:'',fa2:''};
-for(const id of ['fa1','fa2'])$(id).onchange=()=>{const el=$(id);if(el.value==='__new'){setAcct(el,lastAcct[id]);openMg('a',true);MG.from=id}else lastAcct[id]=el.value};
-function fillSub(){const m=$('fc1').value,subs=subsOf(m);
+$('finv').onchange=()=>{$('finv').dataset.touched=1};
+$('fd').addEventListener('change',()=>updInv());
+for(const id of ['fa1','fa2'])$(id).onchange=()=>{if(id==='fa1')setTimeout(()=>updInv(),0);const el=$(id);if(el.value==='__new'){setAcct(el,lastAcct[id]);openMg('a',true);MG.from=id}else lastAcct[id]=el.value};
+function fillSub(){const m=$('fc1').value,subs=subsOf(m);updInv();
   $('dl-sub').innerHTML=subs.map(s=>`<option value="${esc(s)}">`).join('');
   $('cgrid').querySelectorAll('.cb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
   $('subchips').innerHTML=subs.filter(Boolean).slice(0,12).map(s=>`<button type="button" data-s="${esc(s)}" aria-pressed="false">${esc(s)}</button>`).join('');markSub()}
@@ -600,10 +603,22 @@ function statTSV(){const D=ST.last;if(!D)return'';const K=ST.kind?'收入':'支�
   L.push([K+'合計',...(ST.kind?D.tin:D.tout),sum(ST.kind?D.tin:D.tout)].join('\t'),[ST.kind?'支出合計':'收入合計',...(ST.kind?D.tout:D.tin),sum(ST.kind?D.tout:D.tin)].join('\t'),['結餘',...bal,sum(bal)].join('\t'));return L.join('\n')}
 
 // ---------- form ----------
+// 記帳時大類選「投資」的支出，同時在投資頁記一筆入金（以 lid 連結，兩邊一起改、一起刪）
+const INV_FROM='2027-01-01',isInvE=e=>e&&e.t===0&&split(e.c)[0]==='投資';
+const invLinked=eid=>eid&&S.inv.tx.find(t=>t.k==='in'&&t.lid===eid);
+function invDefault(a){const o=agrp(a||'').o,L=S.inv.iaccts;return (L.find(x=>x.cur==='TWD'&&accOwner(x.name)===o)||L.find(x=>x.cur==='TWD')||L[0]||{}).name||''}
+function updInv(keep){const on=S.type===0&&$('fc1').value==='投資'&&(($('fd').value||today)>=INV_FROM||!!invLinked(S.edit));$('linv').hidden=!on;if(!on)return;const el=$('finv'),cur=el.value,touched=el.dataset.touched;
+  el.innerHTML=S.inv.iaccts.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}${a.cur==='USD'?'（美元）':''}</option>`).join('')+'<option value="">不要入金</option>';
+  el.value=keep!==undefined?keep:touched?cur:invDefault($('fa1').value)}
+function syncInvFor(eid,e,acct){const old=invLinked(eid);
+  if(!eid||!acct||!isInvE(e)||(!old&&e.d<INV_FROM)){if(old){S.inv.tx=S.inv.tx.filter(t=>t!==old);persist(['inv']);return true}return false}
+  const usd=accCur(acct)==='USD',t={...(old||{}),id:old?.id||uid8(),k:'in',d:e.d,acct,amt:usd?Math.round(e.m/(S.inv.fx||1)*100)/100:e.m,lacct:e.a,lid:eid,note:old?.note??'記帳本自動入金'};
+  if(usd)t.twd=e.m;else delete t.twd;
+  S.inv.tx=S.inv.tx.filter(x=>x!==old);S.inv.tx.push(t);persist(['inv']);return true}
 function setType(t){S.type=t;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===t));
   const tr=t===2;$('cwrap').hidden=tr;$('subchips').hidden=tr;$('lsub').hidden=tr;$('accrow').classList.toggle('tr',tr);$('fc2').required=!tr;$('la2').hidden=!tr;$('fa2').required=tr;
-  $('la1').firstChild.textContent=tr?'轉出':'帳戶';lastAcct.fa1=$('fa1').value;fillMain()}
-function resetForm(keep){S.edit=null;S.editRule=null;$('fr').value='';$('fe').value='';$('lend').hidden=true;$('fr').closest('label').hidden=false;$('repnote').hidden=true;$('ftitle').textContent='記一筆';$('fsave').textContent='儲存';$('fdel').hidden=$('fcancel').hidden=true;
+  $('la1').firstChild.textContent=tr?'轉出':'帳戶';lastAcct.fa1=$('fa1').value;fillMain();updInv()}
+function resetForm(keep){S.edit=null;delete $('finv').dataset.touched;S.editRule=null;$('fr').value='';$('fe').value='';$('lend').hidden=true;$('fr').closest('label').hidden=false;$('repnote').hidden=true;$('ftitle').textContent='記一筆';$('fsave').textContent='儲存';$('fdel').hidden=$('fcancel').hidden=true;
   $('fm').value='';$('fn').value='';if(!keep){$('fd').value=today;$('fc2').value='';}
   if(!$('fa1').value||$('fa1').value==='__new')setAcct($('fa1'),visAccts()[0]||S.accts?.[0]||'現金');lastAcct.fa1=$('fa1').value;document.querySelectorAll('.it.sel').forEach(b=>b.classList.remove('sel'))}
 function loadEdit(id){const e=S.all.find(x=>x.id===id);if(!e)return;S.edit=id;S.editRule=null;$('fr').value='';$('fe').value='';$('lend').hidden=true;
@@ -612,6 +627,7 @@ function loadEdit(id){const e=S.all.find(x=>x.id===id);if(!e)return;S.edit=id;S.
   $('fm').value=e.m;$('fd').value=e.d;$('fn').value=e.n||'';
   if(e.t===2){const[a,b]=e.a.split('->');setAcct($('fa1'),a||'');setAcct($('fa2'),b||'')}
   else{const[a,b]=split(e.c);if(![...$('fc1').options].some(o=>o.value===a))$('fc1').insertAdjacentHTML('beforeend',`<option>${esc(a)}</option>`);$('fc1').value=a;fillSub();$('fc2').value=b;setAcct($('fa1'),e.a)}
+  delete $('finv').dataset.touched;updInv(invLinked(id)?.acct||'');if(invLinked(id))$('finv').dataset.touched=1;
   document.querySelectorAll('.it').forEach(b=>b.classList.toggle('sel',b.dataset.id===id));
   if(innerWidth<=880)$('form').scrollIntoView({behavior:'smooth',block:'start'});$('fm').focus({preventScroll:true})}
 function formEntry(){const t=S.type,m=parseFloat($('fm').value);if(!(m>0))return null;
@@ -654,13 +670,14 @@ $('form').onsubmit=ev=>{ev.preventDefault();const e=formEntry();if(e==='x')retur
   if(fq){const cur=S.edit&&S.all.find(x=>x.id===S.edit);if(!cur||!cur.rid){
     S.meta.rec.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:e.t,c:e.c,a:e.a,m:e.m,n:e.n,freq:fq,start:e.d,last:e.d,end:fe});
     persist(['meta']);setTimeout(()=>{runRec();toast(`已建立循環帳目：${FN[fq]}`)},0)}}
-  const id=S.edit,prev=id&&S.all.find(x=>x.id===id);
-  apply(e,id);S.month=ym(e.d);$('msel').value=S.month;render();
-  toast(id?'已更新':`已記下 ${TN[e.t]} ${fmt(e.m)}`,id&&prev?()=>{const{src,id:_,...p}=prev;if(id[0]==='h'){delete S.over[id];persist(['hist']);rebuild()}else apply(p,findNew(e))}:()=>apply(null,findNew(e)));
+  const id=S.edit,prev=id&&S.all.find(x=>x.id===id),invSnap=JSON.parse(JSON.stringify(S.inv)),iacct=$('linv').hidden?'':$('finv').value;
+  apply(e,id);const eid=id||findNew(e),invCh=syncInvFor(eid,e,iacct);S.month=ym(e.d);$('msel').value=S.month;render();
+  const u0=id&&prev?()=>{const{src,id:_,...p}=prev;if(id[0]==='h'){delete S.over[id];persist(['hist']);rebuild()}else apply(p,findNew(e))}:()=>apply(null,findNew(e));
+  toast((id?'已更新':`已記下 ${TN[e.t]} ${fmt(e.m)}`)+(invCh&&isInvE(e)&&iacct?`，並入金到「${iacct}」`:''),()=>{u0();if(invCh){S.inv=normInv(invSnap);persist(['inv']);render()}});
   resetForm(true);if(backTo){const v=backTo;backTo=null;show(v,true)}else $('fm').focus()};
 function findNew(e){for(const k in S.added)for(const x of S.added[k])if(x.d===e.d&&x.m===e.m&&x.c===e.c&&x.a===e.a&&x.n===e.n)return x.id;return null}
-$('fdel').onclick=()=>{const id=S.edit,prev=S.all.find(x=>x.id===id);if(!prev)return;apply(null,id);resetForm(true);if(backTo){const v=backTo;backTo=null;show(v,true)}
-  toast('已刪除一筆',()=>{const{src,id:_,...p}=prev;if(id[0]==='h'){delete S.over[id];persist(['hist']);rebuild()}else apply(p)})};
+$('fdel').onclick=()=>{const id=S.edit,prev=S.all.find(x=>x.id===id);if(!prev)return;const invSnap=JSON.parse(JSON.stringify(S.inv)),invCh=syncInvFor(id,null,'');apply(null,id);resetForm(true);if(backTo){const v=backTo;backTo=null;show(v,true)}
+  toast('已刪除一筆'+(invCh?'（投資頁的入金也刪除）':''),()=>{const{src,id:_,...p}=prev;if(id[0]==='h'){delete S.over[id];persist(['hist']);rebuild()}else apply(p,id);if(invCh){S.inv=normInv(invSnap);persist(['inv']);render()}})};
 $('fcancel').onclick=()=>{resetForm();if(backTo){const v=backTo;backTo=null;show(v,true)}};
 $('tundo').onclick=()=>{$('toast').style.display='none';undoFn&&undoFn();undoFn=null};
 let backTo=null;
