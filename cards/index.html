@@ -28,8 +28,11 @@ header{background:var(--hd);color:#fff;padding:20px 16px 16px;position:relative}
 body[data-ui=glass] header{background:color-mix(in srgb,var(--hd) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #style{position:absolute;top:16px;right:16px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
 h1{margin:0 0 10px;font-size:34px;line-height:1.05;font-weight:900}
-.tips{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.7}
-.tips b{font-weight:900;text-decoration:underline;text-underline-offset:4px}
+.tips{margin:0;display:grid;grid-template-columns:5.2em minmax(0,1fr);font-size:16px;line-height:1.5;background:rgba(255,255,255,.1);border-radius:14px;padding:4px 14px}
+.tips dt,.tips dd{margin:0;padding:10px 0;border-top:1px solid rgba(255,255,255,.18)}
+.tips dt:first-of-type,.tips dd:first-of-type{border-top:0}
+.tips dt{font-weight:900;opacity:.8}
+.tips dd{font-weight:700}
 #mode{display:flex;gap:6px;margin-top:14px;background:rgba(255,255,255,.12);border-radius:12px;padding:4px}
 #mode button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
 #mode button[aria-pressed=true]{background:#fff;color:var(--hd)}
@@ -44,12 +47,12 @@ body[data-ui=glass] nav{background:color-mix(in srgb,var(--bg) 70%,transparent);
 <header>
   <button id="style" aria-haspopup="dialog">風格</button>
   <h1>那裏刷哪張？</h1>
-  <ul class="tips">
-    <li>Richart 固定<b>天天刷</b>，CUBE 固定<b>全支付</b></li>
-    <li>能用 LINE Pay 就綁 <b>Unicard</b>，只收街口才綁 <b>U Bear</b></li>
-    <li>Unicard「任意選」要選 LINE Pay、要去的國家</li>
-    <li>皮包帶：Richart、M 卡、Unicard</li>
-  </ul>
+  <dl class="tips">
+    <dt>固定方案</dt><dd>Richart 天天刷<br>CUBE 全支付</dd>
+    <dt>行動支付</dt><dd>LINE Pay 綁 Unicard<br>只收街口才綁 U Bear</dd>
+    <dt>任意選</dt><dd>Unicard 選 LINE Pay、要去的國家</dd>
+    <dt>皮包帶</dt><dd>Richart、M 卡、Unicard</dd>
+  </dl>
   <div id="mode" role="group" aria-label="分類方式"><button data-m="pay">依付款方式</button><button data-m="use">依用途</button></div>
   <input id="q" type="search" placeholder="搜尋店家，例如：全聯、蝦皮" aria-label="搜尋店家">
 </header>
