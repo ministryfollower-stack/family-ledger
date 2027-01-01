@@ -4,31 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>那裏刷哪張</title>
-<meta name="claude:search" content="手機版信用卡速查頁：依付款方式分頁，查每個通路該刷哪張卡、回饋多少。可以搜尋店家名稱，也列出皮包、家裏、備用的卡片清單。大字卡片式排版，適合加到手機主畫面。">
+<meta name="claude:search" content="手機版信用卡速查頁：可切換依付款方式或依用途分頁，查每個通路該刷哪張卡、回饋多少。可以搜尋店家名稱，也列出皮包、家裏、備用的卡片清單。大字卡片式排版，可選經典手札、軟雕塑、玻璃光透三種介面風格與六種配色，適合加到手機主畫面。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#121214);--card:light-dark(#fff,#1e1e21);--ink:light-dark(#151515,#f2f2f2);--mute:light-dark(#6b6b6b,#a5a5a8);--line:light-dark(#e6e2da,#2c2c30);--acc:#F0C36A}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#f5f2ea;--card:#fffdf8;--ink:#2b241b;--mute:#7a6f60;--line:#e5dccb;--acc:#6e5a3e;--hd:#6e5a3e;--sh:rgba(110,90,62,.18);--hi:rgba(255,255,255,.9)}
+body[data-pal=blue]{--bg:#eef2f6;--card:#fbfdff;--ink:#1d2a36;--mute:#5f6f7e;--line:#d8e0e8;--acc:#3f6482;--hd:#3f6482;--sh:rgba(63,100,130,.2)}
+body[data-pal=green]{--bg:#eef3ee;--card:#fbfdfb;--ink:#1f2b1f;--mute:#5f6f5e;--line:#d6e2d5;--acc:#4a6b48;--hd:#4a6b48;--sh:rgba(74,107,72,.2)}
+body[data-pal=sakura]{--bg:#f7eff0;--card:#fffbfb;--ink:#35232a;--mute:#7d6168;--line:#ecd9dc;--acc:#8a4b57;--hd:#8a4b57;--sh:rgba(138,75,87,.18)}
+body[data-pal=purple]{--bg:#f0eff5;--card:#fcfbff;--ink:#27243a;--mute:#6a6683;--line:#dedbea;--acc:#5e5689;--hd:#5e5689;--sh:rgba(94,86,137,.2)}
+body[data-pal=night]{color-scheme:dark;--bg:#10151c;--card:#1a212b;--ink:#eef2f6;--mute:#9aa6b4;--line:#2a3340;--acc:#8fb6dc;--hd:#1a212b;--sh:rgba(0,0,0,.55);--hi:rgba(255,255,255,.05)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body[data-ui=glass]{background:radial-gradient(120% 60% at 0 0,color-mix(in srgb,var(--acc) 28%,transparent),transparent 60%),radial-gradient(100% 60% at 100% 40%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
 button,input{font:inherit;color:inherit}
-:focus-visible{outline:3px solid #1A64A8;outline-offset:2px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{background:#1C1C1E;color:#fff;padding:20px 16px 16px}
+header{background:var(--hd);color:#fff;padding:20px 16px 16px;position:relative}
+body[data-ui=glass] header{background:color-mix(in srgb,var(--hd) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#style{position:absolute;top:16px;right:16px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
 h1{margin:0 0 10px;font-size:34px;line-height:1.05;font-weight:900}
 .tips{margin:0;padding:0;list-style:none;font-size:16px;line-height:1.7}
-.tips b{color:var(--acc)}
-#q{width:100%;margin-top:14px;height:48px;border:0;border-radius:12px;padding:0 14px;font-size:17px;background:#fff;color:#151515}
+.tips b{font-weight:900;text-decoration:underline;text-underline-offset:4px}
+#mode{display:flex;gap:6px;margin-top:14px;background:rgba(255,255,255,.12);border-radius:12px;padding:4px}
+#mode button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+#mode button[aria-pressed=true]{background:#fff;color:var(--hd)}
+body[data-pal=night] #mode button[aria-pressed=true]{background:var(--acc);color:#10151c}
+#q{width:100%;margin-top:10px;height:48px;border:0;border-radius:12px;padding:0 14px;font-size:17px;background:#fff;color:#151515}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--line);scrollbar-width:none}
 nav button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:16px;cursor:pointer}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+nav button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+body[data-pal=night] nav button[aria-pressed=true]{color:#10151c}
+body[data-ui=glass] nav{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 </style>
 <header>
+  <button id="style" aria-haspopup="dialog">風格</button>
   <h1>那裏刷哪張？</h1>
   <ul class="tips">
     <li>Richart 固定<b>天天刷</b>，CUBE 固定<b>全支付</b></li>
@@ -36,9 +50,10 @@ nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color
     <li>Unicard「任意選」要選 LINE Pay、要去的國家</li>
     <li>皮包帶：Richart、M 卡、Unicard</li>
   </ul>
+  <div id="mode" role="group" aria-label="分類方式"><button data-m="pay">依付款方式</button><button data-m="use">依用途</button></div>
   <input id="q" type="search" placeholder="搜尋店家，例如：全聯、蝦皮" aria-label="搜尋店家">
 </header>
-<nav id="tabs" aria-label="付款方式"></nav>
+<nav id="tabs" aria-label="分類"></nav>
 
 <style>
 main{padding:12px 16px 24px;max-width:640px;margin:0 auto}
@@ -50,10 +65,46 @@ h2{font-size:22px;margin:18px 0 8px;font-weight:900}
 .sub{color:var(--mute);font-size:14px;margin-inline-start:6px}
 .use{grid-column:1/-1;color:var(--mute);font-size:15px}
 .empty{color:var(--mute);padding:24px 0;text-align:center}
+body[data-ui=soft] .row,body[data-ui=soft] nav button{border-color:transparent;background:var(--bg);box-shadow:6px 6px 14px var(--sh),-6px -6px 14px var(--hi)}
+body[data-ui=soft] .row{border-radius:20px}
+body[data-ui=soft] nav button[aria-pressed=true]{background:var(--acc);box-shadow:inset 3px 3px 8px rgba(0,0,0,.25)}
+body[data-ui=soft] nav{border-bottom:0}
+body[data-ui=glass] .row,body[data-ui=glass] nav button{background:color-mix(in srgb,var(--card) 55%,transparent);border-color:color-mix(in srgb,#fff 55%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px var(--sh)}
+body[data-ui=glass] .row{border-radius:20px}
+body[data-pal=night][data-ui=glass] .row,body[data-pal=night][data-ui=glass] nav button{border-color:rgba(255,255,255,.1)}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:8px 16px 32px}
 </style>
 <main id="out"></main>
 <footer>Unicard 權益到 2027/6/30，吉鶴卡等權益以銀行公告為準｜個人整理</footer>
+
+<style>
+#dlg{position:fixed;inset:0;z-index:9;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.35)}
+#dlg.on{display:flex}
+.sheet{width:100%;max-width:640px;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;padding:20px 16px 28px;max-height:90vh;overflow:auto}
+.sheet h3{margin:0;font-size:24px;font-weight:900}
+.sheet p{margin:4px 0 14px;color:var(--mute);font-size:15px}
+.uis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.uis button,.pals button{border:2px solid var(--line);background:var(--card);border-radius:18px;cursor:pointer;text-align:start;padding:12px}
+.uis button[aria-pressed=true],.pals button[aria-pressed=true]{border-color:var(--acc)}
+.uis b{display:block;font-size:17px}.uis small{display:block;color:var(--mute);font-size:13px;line-height:1.4;margin-top:4px}
+.sw{height:44px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:6px;padding:0 8px}
+.sw i{flex:1;height:20px;border-radius:10px}.sw u{width:20px;height:20px;border-radius:50%;background:var(--acc)}
+.sw.paper{background:#fff;border:1px solid var(--line)}.sw.paper i{background:#efe8da}
+.sw.soft{background:var(--bg);box-shadow:inset 3px 3px 6px var(--sh),inset -3px -3px 6px var(--hi)}.sw.soft i{background:var(--bg);box-shadow:3px 3px 6px var(--sh),-3px -3px 6px var(--hi)}
+.sw.glass{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 30%,#fff),#fff)}.sw.glass i{background:rgba(255,255,255,.7);border:1px solid #fff}
+.pals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.pals button{display:flex;align-items:center;gap:10px;min-height:52px;font-weight:700;font-size:17px;padding:0 14px}
+.pals span{width:16px;height:16px;border-radius:50%;flex:none}
+#close{margin-top:18px;width:100%;min-height:48px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:900;font-size:17px;cursor:pointer}
+body[data-pal=night] #close{color:#10151c}
+</style>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="sheet">
+  <h3 id="dt">介面風格</h3>
+  <p>可隨時切換，手機會記住你的選擇</p>
+  <div class="uis" id="uis"></div>
+  <div class="pals" id="pals"></div>
+  <button id="close">完成</button>
+</div></div>
 
 <script>
 {
@@ -68,10 +119,26 @@ const G=[
  ['auto','自動扣繳',[['悠遊卡自動加值','m','每筆','5 元'],['保費','m','','1.2%'],['水費、瓦斯費','green','','1%'],['台灣大哥大','ileo','','2%']]],
  ['tax','繳稅',[['汽車牌照稅、燃料稅、房屋稅、地價稅','none','一般刷卡幾乎沒回饋','—']]]
 ];
+const U=[
+ ['food','餐飲',[['麥當勞、餐廳','uni','LINE Pay','3.5%']]],
+ ['store','超商',[['7-11、全家','richart','台新 Pay','3.3%']]],
+ ['market','超市量販',[['全聯、大全聯','cube','全支付','2%'],['萬家福、愛買、小北','uni','LINE Pay','3.5%']]],
+ ['drug','藥妝百貨',[['康是美、寶雅、屈臣氏','uni','LINE Pay','3.5%'],['百貨','uni','LINE Pay','3.5%']]],
+ ['traffic','交通',[['高鐵、Uber','uni','LINE Pay','3.5%'],['台鐵、統聯、計程車','m','線上刷卡','6%'],['加油','richart','實體卡','3.3%'],['悠遊卡自動加值','m','每筆','5 元']]],
+ ['travel','旅遊',[['Agoda、Trip.com、機票','m','線上刷卡','6%'],['出國：日本、韓國、泰國、美國等','uni','實體卡（越星馬菲港澳中加澳紐也算）','3.5%'],['出國：其他國家','m','實體卡','3%']]],
+ ['shop','網購',[['蝦皮、momo、淘寶、酷澎、演唱會','line','線上刷卡','4%'],['其他網購','ubear','線上刷卡','3%']]],
+ ['sub','數位訂閱',[['Netflix、ChatGPT','ubear','官網付款','10%'],['Claude、App Store','ubear','線上刷卡','3%']]],
+ ['bill','生活帳單',[['電費','ubear','台電 App 選歐付寶','3%'],['水費、瓦斯費','green','自動扣繳','1%'],['台灣大哥大','ileo','自動扣繳','2%'],['保費','m','自動扣繳','1.2%']]],
+ ['tax','繳稅',[['汽車牌照稅、燃料稅、房屋稅、地價稅','none','一般刷卡幾乎沒回饋','—']]],
+ ['other','其他',[['只收街口的店','ubear','街口','3%'],['其他店家','m','實體卡','1%']]]
+];
 const K=[['皮包',[['richart','7-11、全家、加油'],['m','交通旅遊、出國（其他國家）、保費、悠遊卡、其他'],['uni','LINE Pay、出國（日韓泰美等）']]],
  ['家裏',[['cube','全聯、大全聯（全支付）'],['line','蝦皮、momo、淘寶、酷澎、演唱會'],['ubear','Netflix、ChatGPT、Claude、App Store、電費、只收街口的店'],['green','水費、瓦斯費自動扣繳'],['ileo','台灣大哥大'],['costco','好市多（去的時候帶）']]],
  ['備用',[['px',''],['dawho',''],['scsb',''],['gogo','']]]];
-const tabs=[['all','全部'],...G.map(g=>[g[0],g[1]]),['cards','我的卡']];
+let mode='pay';try{if(localStorage.getItem('wmode')==='use')mode='use'}catch(e){}
+const D=()=>mode==='use'?U:G;
+const tabsOf=()=>[['all','全部'],...D().map(g=>[g[0],g[1]]),['cards','我的卡']];
+let tabs=tabsOf();
 const $=i=>document.getElementById(i);
 const chip=k=>`<span class="chip" style="background:${C[k][0]};color:${C[k][1]}">${C[k][2]}</span>`;
 const row=r=>`<div class="row"><div class="where">${r[0]}</div><div class="rate">${r[3]}</div><div>${chip(r[1])}${r[2]?`<span class="sub">${r[2]}</span>`:''}</div></div>`;
@@ -79,22 +146,42 @@ let cur='all';
 try{const s=localStorage.getItem('wtab');if(s&&tabs.some(t=>t[0]===s))cur=s}catch(e){}
 if(location.hash&&tabs.some(t=>t[0]===location.hash.slice(1)))cur=location.hash.slice(1);
 function draw(){
+ tabs=tabsOf();if(!tabs.some(t=>t[0]===cur))cur='all';
+ document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
  const q=$('q').value.trim().toLowerCase();
  $('tabs').innerHTML=tabs.map(t=>`<button data-t="${t[0]}" aria-pressed="${!q&&t[0]===cur}">${t[1]}</button>`).join('');
  let h='';
  if(q){
-  for(const g of G){const rs=g[2].filter(r=>(r[0]+C[r[1]][2]).toLowerCase().includes(q));if(rs.length)h+=`<h2>${g[1]}</h2>`+rs.map(row).join('')}
+  for(const g of D()){const rs=g[2].filter(r=>(r[0]+C[r[1]][2]).toLowerCase().includes(q));if(rs.length)h+=`<h2>${g[1]}</h2>`+rs.map(row).join('')}
   if(!h)h=`<p class="empty">找不到這家店，試試「其他」：聯邦 M 卡 1%</p>`;
  }else if(cur==='cards'){
   h=K.map(([t,rs])=>`<h2>${t}</h2>`+rs.map(([k,u])=>`<div class="row"><div>${chip(k)}</div>${u?`<div class="use">${u}</div>`:''}</div>`).join('')).join('');
  }else{
-  h=G.filter(g=>cur==='all'||g[0]===cur).map(g=>`<h2>${g[1]}</h2>`+g[2].map(row).join('')).join('');
+  h=D().filter(g=>cur==='all'||g[0]===cur).map(g=>`<h2>${g[1]}</h2>`+g[2].map(row).join('')).join('');
  }
  $('out').innerHTML=h;
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=b.dataset.t;$('q').value='';try{localStorage.setItem('wtab',cur)}catch(x){}draw();window.scrollTo({top:$('tabs').offsetTop})});
 $('q').addEventListener('input',draw);
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;mode=b.dataset.m;cur='all';try{localStorage.setItem('wmode',mode);localStorage.setItem('wtab',cur)}catch(x){}draw()});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(tabs.some(t=>t[0]===h)){cur=h;draw()}});
+
+const UIS=[['paper','經典手札','溫潤紙感、細線卡片'],['soft','軟雕塑','立體浮雕、按壓手感'],['glass','玻璃光透','霧面透明、柔光背景']];
+const PALS=[['blue','晴藍','#3f6482'],['green','晨綠','#4a6b48'],['ivory','象牙','#6e5a3e'],['sakura','淡櫻','#8a4b57'],['purple','霧紫','#5e5689'],['night','深夜','#8fb6dc']];
+let ui='paper',pal=matchMedia('(prefers-color-scheme: dark)').matches?'night':'ivory';
+try{ui=localStorage.getItem('wui')||ui;pal=localStorage.getItem('wpal')||pal}catch(e){}
+function look(){
+ document.body.dataset.ui=ui;document.body.dataset.pal=pal;
+ $('uis').innerHTML=UIS.map(u=>`<button data-u="${u[0]}" aria-pressed="${u[0]===ui}"><div class="sw ${u[0]}"><i></i><u></u></div><b>${u[1]}</b><small>${u[2]}</small></button>`).join('');
+ $('pals').innerHTML=PALS.map(p=>`<button data-p="${p[0]}" aria-pressed="${p[0]===pal}"${p[0]==='night'?' style="background:#10151c;color:#eef2f6"':''}><span style="background:${p[2]}"></span>${p[1]}</button>`).join('');
+}
+$('uis').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui=b.dataset.u;try{localStorage.setItem('wui',ui)}catch(x){}look()});
+$('pals').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pal=b.dataset.p;try{localStorage.setItem('wpal',pal)}catch(x){}look()});
+$('style').addEventListener('click',()=>{$('dlg').classList.add('on');$('close').focus()});
+$('close').addEventListener('click',()=>{$('dlg').classList.remove('on');$('style').focus()});
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on')});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('dlg').classList.remove('on')});
+look();
 draw();
 }
 </script>
