@@ -390,7 +390,7 @@ tbody tr:hover{background:var(--card)}
     <div id="itdv" hidden><label id="lamt">金額<input id="itamt" type="number" step="any" min="0" inputmode="decimal"></label></div>
     <div id="itfx" hidden><div class="row2"><label>轉入帳戶<select id="iacc2"></select></label><label id="lrate">匯率（1 美元 = ? 台幣）<input id="itrate" type="number" step="any" min="0" inputmode="decimal"></label></div>
       <p class="note" style="margin-top:6px" id="ratenote">填實際成交的匯率。可參考<a href="https://ebank.taipeifubon.com.tw/B2C/cfhqu/cfhqu011/CFHQU011_Home.faces?menuId=CFH0203&amp;showLogin=true&amp;popupMode=true&amp;frameMode=false" target="_blank" rel="noopener">富邦牌告匯率</a>：台幣換美金看「銀行賣出」，美金換台幣看「銀行買入」。</p></div>
-    <div id="itio" hidden><div class="row2"><label id="ltwd">台幣金額<input id="ittwd" type="number" step="any" min="0" inputmode="decimal"></label><label id="llacc">記帳本帳戶<select id="ita"></select></label></div>
+    <div id="itio" hidden><div class="row2"><label id="ltwd">台幣金額<input id="ittwd" type="number" step="any" min="0" inputmode="decimal"></label><label id="llacc">記帳本帳戶<select id="ita"></select></label><label id="lrep">重複<select id="itrep"><option value="">不重複</option><option value="d">每天</option><option value="w">每週</option><option value="m">每月</option><option value="y">每年</option></select></label></div>
       <label class="chk" style="margin-top:10px"><input type="checkbox" id="itsync" checked><span id="itsynct">同時記到記帳本</span></label></div>
     <label>備註<input id="itnote" placeholder="選填"></label>
     <div class="itsum" id="itsum"></div>
@@ -900,7 +900,9 @@ function setIK(k){IV.k=k;const io=k==='in'||k==='out',fx=k==='fx';$('itfx').hidd
   $('itq').required=$('itp').required=!(k==='d'||io||fx);$('itamt').required=k==='d'||io||fx;
   $('itsynct').textContent=k==='in'?'同時在記帳本記一筆「投資-投資」支出':'同時在記帳本記一筆「其它收入-投資出金」收入';
   $('llacc').firstChild.textContent=k==='in'?'從記帳本帳戶轉出':'轉入記帳本帳戶';
-  syncAcctSel();curUI()}
+  syncAcctSel();curUI();repUI()}
+function repUI(){const on=IV.k==='in'&&!IV.edit&&$('itsync').checked;$('lrep').hidden=!on;if(!on)$('itrep').value=''}
+$('itsync').addEventListener('change',repUI);
 function curUI(){const usd=accCur($('iacc').value)==='USD',io=IV.k==='in'||IV.k==='out';
   $('lamt').firstChild.textContent=(IV.k==='d'?'股息金額':IV.k==='in'?'入金金額':IV.k==='out'?'出金金額':IV.k==='fx'?'轉出金額':'金額')+(usd?'（美元）':'（台幣）');
   if(IV.k==='fx'){$('llfrom').textContent='轉出帳戶';const c2=accCur($('iacc2').value),same=c2===accCur($('iacc').value);$('lrate').hidden=same;$('ratenote').hidden=same}else $('llfrom').textContent='投資帳戶';
@@ -931,7 +933,7 @@ function openTx(opt={}){const t=opt.tx;IV.edit=t?t.id:null;IV.feeTouched=!!t;IV.
   const io0=t&&isFund(t.k);
   if(t&&t.acct)$('iacc').value=t.acct;else if(opt.acct)$('iacc').value=opt.acct;else if(IV.owner){const a=S.inv.iaccts.find(a=>accOwner(a.name)===IV.owner);if(a)$('iacc').value=a.name}
   if(t?.k==='fx')$('iacc2').value=t.to;else{const a1=$('iacc').value,o=accOwner(a1),c=accCur(a1);const a2=S.inv.iaccts.find(a=>accOwner(a.name)===o&&a.cur!==c);if(a2)$('iacc2').value=a2.name}
-  if(t?.lacct)setAcct($('ita'),t.lacct);$('itsync').checked=t?!!t.lid:true;
+  if(t?.lacct)setAcct($('ita'),t.lacct);$('itsync').checked=t?!!t.lid:true;$('itrep').value='';
   setIK(t?t.k:(opt.k||'b'));invOpen('itx')}
 $('itk').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const g=k=>k==='fx'?2:(k==='in'||k==='out')?1:0;if(IV.edit&&g(IV.k)!==g(b.dataset.k))return;setIK(b.dataset.k);if(b.dataset.k==='fx')openTxFxDefaults()};
 function openTxFxDefaults(){const a1=$('iacc').value;if($('iacc2').value===a1||accCur($('iacc2').value)===accCur(a1)){const a2=S.inv.iaccts.find(a=>accOwner(a.name)===accOwner(a1)&&a.cur!==accCur(a1));if(a2)$('iacc2').value=a2.name}curUI()}
@@ -961,7 +963,9 @@ $('itf').onsubmit=ev=>{ev.preventDefault();const k=IV.k,io=k==='in'||k==='out';c
   if(io&&$('itsync').checked)t.lid=lid||('i'+t.id);else if(!io&&lid)t.lid=lid;
   S.inv.tx.push(t);persist(['inv']);
   if(io&&t.lid)apply(ledgerForIO(t),t.lid);else if(io&&lid)apply(null,lid);else render();
-  invClose('itx');if(IV.detail)openDetail(IV.detail);if(IV.adetail)openAcct(IV.adetail);toast(old?'已更新':k==='fx'?`已換匯，轉入 ${csA(t.to)}${fP(t.amt2)}`:`已記下${IK[k][0]}${io&&t.lid?'，並同步到記帳本':''}`)};
+  const rq=!old&&k==='in'&&t.lid&&!$('lrep').hidden?$('itrep').value:'';
+  if(rq){const le=ledgerForIO(t);S.meta.rec.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:0,c:le.c,a:le.a,m:le.m,n:le.n,freq:rq,start:t.d,last:t.d,end:'',inv:t.acct});persist(['meta']);setTimeout(runRec,0)}
+  invClose('itx');if(IV.detail)openDetail(IV.detail);if(IV.adetail)openAcct(IV.adetail);toast(old?'已更新':k==='fx'?`已換匯，轉入 ${csA(t.to)}${fP(t.amt2)}`:`已記下${IK[k][0]}${io&&t.lid?'，並同步到記帳本':''}${rq?`，之後${FN[rq]}自動入金`:''}`)};
 $('itdel').onclick=()=>{const t=S.inv.tx.find(z=>z.id===IV.edit);if(!t)return;const snap=JSON.parse(JSON.stringify(S.inv)),le=t.lid&&S.all.find(e=>e.id===t.lid);
   S.inv.tx=S.inv.tx.filter(z=>z!==t);persist(['inv']);if(le)apply(null,t.lid);else render();invClose('itx');if(IV.detail)openDetail(IV.detail);if(IV.adetail)openAcct(IV.adetail);
   toast('已刪除'+(le?'（記帳本那筆也刪除）':''),()=>{S.inv=normInv(snap);persist(['inv']);if(le){const{src,id,...p}=le;apply(p,t.lid)}else render();if(IV.detail)openDetail(IV.detail)})};
@@ -1258,7 +1262,7 @@ function runRec(){recRan=true;seedOnce();const keys=new Set();let n=0,ni=0;
 function renderRec(){const L=S.meta.rec;$('recopen').textContent=L.length?`循環帳目（${L.length}）`:'循環帳目';
   if($('rc').hidden)return;
   $('rclist').innerHTML=L.length?L.map(r=>{const nx=r.off?null:nextOf(r);
-    return `<div class="rr${r.off?' off':''}">${r.t===2?`<span class="ic" style="background:var(--tr)">轉</span>`:ic(split(rc(r.c))[0])}<span class="nm">${esc(r.t===2?r.a:rc(r.c))}<small>${freqText(r)} · ${esc(r.t===2?'轉帳':ra(r.a))}${r.n?' · '+esc(r.n):''}${r.inv?' · 入金到 '+esc(r.inv):''}</small></span><span class="num ${TC[r.t]}" style="font-weight:800">${fmt(r.m)}</span>
+    return `<div class="rr${r.off?' off':''}">${r.t===2?`<span class="ic" style="background:var(--tr)">轉</span>`:ic(split(rc(r.c))[0])}<span class="nm">${esc(r.t===2?r.a:rc(r.c))}<small>${freqText(r)} · ${esc(r.t===2?'轉帳':ra(r.a))}${r.n?' · '+esc(r.n):''}${r.inv&&!(r.n||'').includes(r.inv)?' · 入金到 '+esc(r.inv):''}</small></span><span class="num ${TC[r.t]}" style="font-weight:800">${fmt(r.m)}</span>
     <span class="acts"><span class="mute" style="font-size:13px;align-self:center;flex:1">${r.off?'已暫停':nx?'下次 '+nx:'已結束'}${r.end?' · 到 '+esc(r.end):''}</span><button data-r="edit" data-id="${esc(r.id)}">編輯</button><button data-r="tog" data-id="${esc(r.id)}">${r.off?'恢復':'暫停'}</button><button data-r="del" data-id="${esc(r.id)}" style="color:var(--out);border-color:var(--out);background:transparent">刪除</button></span></div>`}).join('')
    :'<div class="empty">還沒有循環帳目。<br>記帳時把「重複」設成每月、每週等，就會自動建立。</div>'}
 function openRec(){$('rc').hidden=false;renderRec();$('rcclose').focus()}
