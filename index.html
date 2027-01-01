@@ -296,7 +296,7 @@ tbody tr:hover{background:var(--card)}
 .hdl{cursor:grab;touch-action:none;user-select:none;color:var(--mute);font-weight:800;letter-spacing:-3px;padding:8px 6px 8px 0;font-size:18px;line-height:1}
 .mr .ar{width:32px;height:32px;padding:0;font-size:15px;background:transparent}
 .drg{opacity:.85;box-shadow:0 8px 24px rgb(0 0 0/.18);position:relative;z-index:2;background:var(--bg)}
-.rr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.rr .ic{grid-row:span 2}.rr .nm{font-weight:700}.rr small{display:block;color:var(--mute);font-size:13px}.rr .acts{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap}.rr .acts button{height:36px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px}.rr.off{opacity:.55}
+.rr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.rr .ic{grid-row:span 2}.rr .nm{font-weight:700}.rr small{display:block;color:var(--mute);font-size:13px}.rr .acts{grid-column:2/4;display:flex;gap:6px;flex-wrap:wrap}.rr .acts button{height:36px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px}.rr .acts button:disabled{opacity:.35;cursor:default}.rr.off{opacity:.55}
 .note{font-size:13px;color:var(--mute);margin:0}
 </style>
 <style>
@@ -1261,14 +1261,15 @@ function runRec(){recRan=true;seedOnce();const keys=new Set();let n=0,ni=0;
   if(keys.size){keys.add('meta');persist([...keys]);rebuild();if(n)toast(`已自動記下 ${n} 筆循環帳目${ni?`，其中 ${ni} 筆同時入金`:''}`)}}
 function renderRec(){const L=S.meta.rec;$('recopen').textContent=L.length?`循環帳目（${L.length}）`:'循環帳目';
   if($('rc').hidden)return;
-  $('rclist').innerHTML=L.length?L.map(r=>{const nx=r.off?null:nextOf(r);
+  $('rclist').innerHTML=L.length?L.map((r,ri)=>{const nx=r.off?null:nextOf(r);
     return `<div class="rr${r.off?' off':''}">${r.t===2?`<span class="ic" style="background:var(--tr)">轉</span>`:ic(split(rc(r.c))[0])}<span class="nm">${esc(r.t===2?r.a:rc(r.c))}<small>${freqText(r)} · ${esc(r.t===2?'轉帳':ra(r.a))}${r.n?' · '+esc(r.n):''}${r.inv&&!(r.n||'').includes(r.inv)?' · 入金到 '+esc(r.inv):''}</small></span><span class="num ${TC[r.t]}" style="font-weight:800">${fmt(r.m)}</span>
-    <span class="acts"><span class="mute" style="font-size:13px;align-self:center;flex:1">${r.off?'已暫停':nx?'下次 '+nx:'已結束'}${r.end?' · 到 '+esc(r.end):''}</span><button data-r="edit" data-id="${esc(r.id)}">編輯</button><button data-r="tog" data-id="${esc(r.id)}">${r.off?'恢復':'暫停'}</button><button data-r="del" data-id="${esc(r.id)}" style="color:var(--out);border-color:var(--out);background:transparent">刪除</button></span></div>`}).join('')
+    <span class="acts"><span class="mute" style="font-size:13px;align-self:center;flex:1 1 100%">${r.off?'已暫停':nx?'下次 '+nx:'已結束'}${r.end?' · 到 '+esc(r.end):''}</span><button data-r="up" data-id="${esc(r.id)}" aria-label="上移"${ri?'':' disabled'} style="width:40px;padding:0">↑</button><button data-r="dn" data-id="${esc(r.id)}" aria-label="下移"${ri<L.length-1?'':' disabled'} style="width:40px;padding:0">↓</button><button data-r="edit" data-id="${esc(r.id)}">編輯</button><button data-r="tog" data-id="${esc(r.id)}">${r.off?'恢復':'暫停'}</button><button data-r="del" data-id="${esc(r.id)}" style="color:var(--out);border-color:var(--out);background:transparent">刪除</button></span></div>`}).join('')
    :'<div class="empty">還沒有循環帳目。<br>記帳時把「重複」設成每月、每週等，就會自動建立。</div>'}
 function openRec(){$('rc').hidden=false;renderRec();$('rcclose').focus()}
 $('recopen').onclick=openRec;$('rcclose').onclick=()=>{$('rc').hidden=true;$('recopen').focus()};
 $('rc').onclick=ev=>{if(ev.target===$('rc')){$('rc').hidden=true;return}const b=ev.target.closest('button[data-r]');if(!b)return;
   const L=S.meta.rec,i=L.findIndex(r=>r.id===b.dataset.id);if(i<0)return;const r=L[i];
+  if(b.dataset.r==='up'||b.dataset.r==='dn'){const j=b.dataset.r==='up'?i-1:i+1;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];saveMeta();renderRec();$('rclist').querySelector(`[data-r=${b.dataset.r}][data-id="${CSS.escape(r.id)}"]`)?.focus();return}
   if(b.dataset.r==='tog'){if(r.off){r.off=false;const y=new Date();y.setDate(y.getDate()-1);if(r.last<dstr(y))r.last=dstr(y)}else r.off=true;saveMeta();renderRec()}
   else if(b.dataset.r==='del'){const snap=JSON.parse(JSON.stringify(S.meta));L.splice(i,1);saveMeta();renderRec();toast('已刪除循環規則（已記下的紀錄保留）',()=>{S.meta=normMeta(snap);saveMeta();renderRec()})}
   else{$('rc').hidden=true;loadRule(r)}};
