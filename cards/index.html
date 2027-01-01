@@ -26,7 +26,9 @@ button,input{font:inherit;color:inherit}
 <style>
 header{background:var(--hd);color:#fff;padding:20px 16px 16px;position:relative}
 body[data-ui=glass] header{background:color-mix(in srgb,var(--hd) 78%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-#style{position:absolute;top:16px;right:16px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.top h1{margin:0}
+#style{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;font-weight:700;cursor:pointer}
 h1{margin:0 0 10px;font-size:34px;line-height:1.05;font-weight:900}
 .tips{margin:0;display:grid;grid-template-columns:5.2em minmax(0,1fr);font-size:16px;line-height:1.5;background:rgba(255,255,255,.1);border-radius:14px;padding:4px 14px}
 .tips dt,.tips dd{margin:0;padding:10px 0;border-top:1px solid rgba(255,255,255,.18)}
@@ -45,8 +47,7 @@ body[data-pal=night] nav button[aria-pressed=true]{color:#10151c}
 body[data-ui=glass] nav{background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 </style>
 <header>
-  <button id="style" aria-haspopup="dialog">風格</button>
-  <h1>那裏刷哪張？</h1>
+  <div class="top"><h1>那裏刷哪張？</h1><button id="style" aria-haspopup="dialog">風格</button></div>
   <dl class="tips">
     <dt>固定方案</dt><dd>Richart 天天刷<br>CUBE 全支付</dd>
     <dt>行動支付</dt><dd>LINE Pay（Unicard）<br>街口支付（U Bear）</dd>
